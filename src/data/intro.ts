@@ -11,11 +11,7 @@ export const intro: Intro = {
   status: 'published',
   eyebrow: 'Intro',
   title_lead: 'ЗАПОЛНИТЬ: вводная строка над заголовком',
-  title_lines: [
-    'ЗАПОЛНИТЬ: первая строка заголовка <strong>выделенная фраза</strong> и продолжение',
-    'ЗАПОЛНИТЬ: вторая строка заголовка',
-    'ЗАПОЛНИТЬ: третья строка заголовка',
-  ],
+  title_lines: ['AN <strong>AWARD WINNING</strong> WEB', 'DESIGN AGENCY IN', 'КУРСК'],
   heading_html:
     'ЗАПОЛНИТЬ: подзаголовок секции с <strong>выделенной фразой</strong> и продолжением текста.',
   body_html:

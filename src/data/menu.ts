@@ -4,7 +4,11 @@ import type { MenuItem } from '../lib/types';
 export const headerNav: MenuItem[] = [
   { id: 'header-web-design', title: 'Разработка сайтов', href: '/services/web-design/' },
   { id: 'header-branding', title: 'Брендинг', href: '/services/branding/' },
-  { id: 'header-digital-marketing', title: 'Digital-маркетинг', href: '/services/digital-marketing/' },
+  {
+    id: 'header-digital-marketing',
+    title: 'Digital-маркетинг',
+    href: '/services/digital-marketing/',
+  },
   { id: 'header-cases', title: 'Кейсы', href: '/portfolio/' },
 ];
 
@@ -12,7 +16,11 @@ export const headerNav: MenuItem[] = [
 export const menuMain: MenuItem[] = [
   { id: 'menu-web-design', title: 'Разработка сайтов', href: '/services/web-design/' },
   { id: 'menu-branding', title: 'Брендинг', href: '/services/branding/' },
-  { id: 'menu-digital-marketing', title: 'Digital-маркетинг', href: '/services/digital-marketing/' },
+  {
+    id: 'menu-digital-marketing',
+    title: 'Digital-маркетинг',
+    href: '/services/digital-marketing/',
+  },
   { id: 'menu-articles', title: 'Статьи и кейсы', href: '/articles/' },
 ];
 

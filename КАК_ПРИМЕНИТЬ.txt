@@ -1,0 +1,25 @@
+Как применить этот архив (2 минуты, без git и без патчей):
+
+1. Закрой окно редактора/терминала, если открыто.
+2. Открой папку проекта (например C:\Users\Admin\Desktop\astro\tandem-digital).
+3. Распакуй этот архив прямо В НЕЁ — Windows спросит "Заменить файлы?" -> "Да, заменить все".
+   (В архиве лежат файлы с теми же путями: src\..., package.json, AGENTS.md и т.д.)
+4. Открой терминал в папке проекта и выполни:
+      npm install
+      npm run dev
+   npm install нужен обязательно — в package.json добавлена новая зависимость @bijection/smoke.
+5. Открой http://localhost:4321 и проверь: скролл вниз -> шапка сворачивается, скролл чуть вверх ->
+   появляется низкая полоса с логотипом и меню; кнопка-бургер открывает шторку с дымом.
+6. Если всё ок — закоммить и запушь как обычно:
+      git add -A
+      git commit -m "Шапка: Заказать, липкая полоса, шторка-меню с дымом"
+      git push
+
+Что внутри:
+  AGENTS.md                              — описание всех изменений этого чата
+  package.json, package-lock.json        — добавлена зависимость @bijection/smoke ^1.0.2
+  src/components/widgets/Header.astro    — кнопка «Заказать», липкая шапка
+  src/components/widgets/SiteMenu.astro  — шторка-меню с дымом
+  src/styles/global.css                  — стили шапки/шторки, компактная высота полосы
+  src/data/ui.ts, src/lib/types.ts       — подпись кнопки «Заказать»
+  src/types/bijection-smoke.d.ts         — типы для @bijection/smoke

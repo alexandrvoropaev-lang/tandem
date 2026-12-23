@@ -108,8 +108,9 @@ public/              favicon-набор, og-image.jpg, robots.txt, .htaccess, ic
 
 - Клиентский JS — в `<script>` внутри `.astro`-компонентов; один компонент — один скрипт.
 - Подписка на `astro:page-load`, защита от повторной инициализации через `dataset.ready`.
-- `MobileMenu` — `<dialog>` (`showModal`): Esc, focus-trap и подложка работают нативно;
-  кнопка в `Header` управляет через `aria-expanded` / `aria-controls`.
+- `SiteMenu` — шторка-меню с дымом (`@bijection/smoke`): роль `dialog`, `aria-modal`, `inert` у закрытой
+  панели; Esc, focus-trap и блокировка скролла (`html.menu-open`) — в скрипте компонента; кнопка в `Header`
+  управляет через `aria-expanded` / `aria-controls`. Подробности — в разделе «Шапка и шторка-меню» ниже.
 - `CookieBanner` хранит выбор в `localStorage` (`cookie-consent`: `accepted` | `declined`)
   и шлёт событие `cookie-consent` — аналитику подключать только по нему.
 - Блоки с `[data-reveal]` получают класс `.is-revealed` (см. `src/scripts/reveal.ts`).

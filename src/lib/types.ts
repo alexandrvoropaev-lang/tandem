@@ -121,6 +121,7 @@ export interface UiLabels {
   menu_secondary_label: string;
   footer_nav_label: string;
   contacts_title: string;
+  order_button: string;
   socials_label: string;
   cta_title: string;
   cta_button: string;

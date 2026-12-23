@@ -14,6 +14,7 @@ export const ui: UiLabels = {
   menu_secondary_label: 'Дополнительные разделы',
   footer_nav_label: 'Навигация в подвале',
   contacts_title: 'Контакты',
+  order_button: 'Заказать',
   socials_label: 'Мы в соцсетях',
   cta_title: '[ЗАПОЛНИТЬ: призыв к действию в подвале]',
   cta_button: 'Связаться с нами',

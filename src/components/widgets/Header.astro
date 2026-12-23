@@ -1,12 +1,7 @@
 ---
 import Media from '../ui/Media.astro';
 import SiteMenu from './SiteMenu.astro';
-import {
-  getHeaderNav,
-  getMenuOverlay,
-  getSiteSettings,
-  getUiLabels,
-} from '../../lib/content';
+import { getHeaderNav, getMenuOverlay, getSiteSettings, getUiLabels } from '../../lib/content';
 import { routes } from '../../lib/routes';
 
 interface Props {
@@ -32,16 +27,10 @@ const year = new Date().getFullYear();
   data-site-header
   data-theme={overlay ? 'dark' : 'light'}
   data-scrolled="false"
+  data-visible="false"
 >
-  <div
-    class="container-x grid h-header grid-cols-[1fr_auto] items-center gap-6 md:grid-cols-[1fr_auto_1fr]"
-  >
-    <a
-      href={routes.home}
-      class="justify-self-start"
-      aria-label={site.title}
-      data-header-hide
-    >
+  <div class="container-x grid h-header grid-cols-[1fr_auto] items-center gap-6 md:grid-cols-[1fr_auto_1fr]">
+    <a href={routes.home} class="justify-self-start" aria-label={site.title} data-header-hide>
       {logo ? (
         <Media
           image={logo}
@@ -72,18 +61,42 @@ const year = new Date().getFullYear();
     </nav>
 
     <div class="flex items-center gap-3 justify-self-end md:gap-5">
-      <a
-        href={routes.contacts}
-        class="hidden min-h-11 items-center text-xs tracking-[0.15em] uppercase transition-colors hover:text-accent md:inline-flex lg:text-sm"
+      {/* «Заказать»: на десктопе — текстовая кнопка, на мобильных — иконка рядом с бургером */}
+      <button
+        type="button"
+        data-order-open
         data-header-hide
+        class="site-header-order hidden min-h-11 items-center justify-center rounded-sm px-5 text-xs font-semibold tracking-[0.15em] uppercase md:inline-flex lg:text-sm"
       >
-        {ui.contacts_title}
-      </a>
+        {ui.order_button}
+      </button>
       <span
         class="hidden h-6 w-px bg-current/30 md:block"
         aria-hidden="true"
         data-header-hide
       ></span>
+      <button
+        type="button"
+        data-order-open
+        data-header-hide
+        aria-label={ui.order_button}
+        class="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center md:hidden"
+      >
+        <svg
+          class="h-6 w-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <rect x="4" y="4" width="16" height="16" rx="1.5"></rect>
+          <path d="M8 9h8M8 13h8M8 17h5"></path>
+        </svg>
+      </button>
       <button
         type="button"
         data-menu-toggle
@@ -93,18 +106,12 @@ const year = new Date().getFullYear();
         aria-expanded="false"
         aria-haspopup="dialog"
         aria-label={ui.menu_open}
-        class="group inline-flex h-11 w-11 shrink-0 items-center justify-center"
+        class="group inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center"
       >
         <span aria-hidden="true" class="flex w-8 flex-col gap-1.5">
-          <span
-            class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:translate-y-2 group-aria-expanded:rotate-45"
-          ></span>
-          <span
-            class="block h-0.5 w-full bg-current transition-opacity duration-200 group-aria-expanded:opacity-0"
-          ></span>
-          <span
-            class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:-translate-y-2 group-aria-expanded:-rotate-45"
-          ></span>
+          <span class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:translate-y-2 group-aria-expanded:rotate-45"></span>
+          <span class="block h-0.5 w-full bg-current transition-opacity duration-200 group-aria-expanded:opacity-0"></span>
+          <span class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:-translate-y-2 group-aria-expanded:-rotate-45"></span>
         </span>
       </button>
     </div>
@@ -128,6 +135,8 @@ const year = new Date().getFullYear();
 <script>
   // Порог скролла (px), после которого шапка закрепляется и сворачивается до кнопки меню — как на референсе.
   const SCROLL_THRESHOLD = 50;
+  // Минимальный сдвиг в обратную сторону (px), чтобы шапка не дёргалась от микроскролла тачпада
+  const SCROLL_EPSILON = 4;
 
   function initHeaderScroll(): void {
     const header = document.querySelector<HTMLElement>('[data-site-header]');
@@ -137,10 +146,24 @@ const year = new Date().getFullYear();
     const controller = new AbortController();
     const { signal } = controller;
     let frame = 0;
+    let lastY = window.scrollY;
 
     const update = (): void => {
       frame = 0;
-      header.dataset.scrolled = window.scrollY > SCROLL_THRESHOLD ? 'true' : 'false';
+      const y = window.scrollY;
+      const scrolled = y > SCROLL_THRESHOLD;
+      header.dataset.scrolled = scrolled ? 'true' : 'false';
+
+      // Липкая шапка: скролл вверх — раскрываем строку меню целиком на подложке,
+      // скролл вниз — сворачиваем обратно до кнопки меню.
+      if (!scrolled) {
+        header.dataset.visible = 'false';
+      } else if (y < lastY - SCROLL_EPSILON) {
+        header.dataset.visible = 'true';
+      } else if (y > lastY + SCROLL_EPSILON) {
+        header.dataset.visible = 'false';
+      }
+      lastY = y;
     };
 
     const onScroll = (): void => {
@@ -162,5 +185,24 @@ const year = new Date().getFullYear();
     );
   }
 
+  /**
+   * Кнопки «Заказать» (на десктопе — текст, на мобильных — иконка рядом с бургером).
+   * Форма заказа (следующий шаг) подписывается на событие `order:open` на document,
+   * поэтому триггер и форма остаются независимыми компонентами.
+   */
+  function initHeaderOrder(): void {
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-order-open]');
+
+    buttons.forEach((button) => {
+      if (button.dataset.ready === 'true') return;
+      button.dataset.ready = 'true';
+
+      button.addEventListener('click', () => {
+        document.dispatchEvent(new CustomEvent('order:open'));
+      });
+    });
+  }
+
   document.addEventListener('astro:page-load', initHeaderScroll);
+  document.addEventListener('astro:page-load', initHeaderOrder);
 </script>

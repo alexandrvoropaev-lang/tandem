@@ -210,7 +210,9 @@
     /* Выше шторки-меню (z-50), чтобы кнопка-крестик оставалась кликабельной */
     z-index: 60;
     color: var(--color-fg);
-    transition: color 0.3s ease;
+    transition:
+      color 0.3s ease,
+      background-color 0.3s ease;
   }
 
   /* Главная: шапка лежит поверх тёмного первого экрана */
@@ -218,10 +220,73 @@
     color: var(--color-bg);
   }
 
-  /* После скролла шапка закрепляется и остаётся только кнопка меню */
+  /* Кнопка «Заказать»: контрастна фону под шапкой.
+     Главная (data-theme='dark', поверх Intro) — светлая кнопка с тёмным текстом,
+     остальные страницы (светлый фон) — тёмная кнопка со светлым текстом. */
+  .site-header-order {
+    background-color: var(--color-fg);
+    color: var(--color-bg);
+    cursor: pointer;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  .site-header[data-theme='dark'] .site-header-order {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+  }
+
+  .site-header-order:hover,
+  .site-header[data-theme='dark'] .site-header-order:hover {
+    background-color: var(--color-accent);
+    color: var(--color-bg);
+  }
+
+  /* После скролла шапка закрепляется и остаётся только кнопка меню.
+     Сама полоса шапки прозрачна для кликов: иначе она (z-60, во всю ширину,
+     высотой --spacing-header) перехватывает нажатия по контенту под ней —
+     например, по кнопке «Читать далее» в Intro. Кликабельны только
+     реально видимые в этом состоянии элементы — кнопка меню. */
   .site-header[data-scrolled='true'] {
     position: fixed;
     color: var(--color-fg);
+    pointer-events: none;
+  }
+
+  .site-header[data-scrolled='true'] [data-menu-toggle],
+  html.menu-open .site-header [data-menu-toggle] {
+    pointer-events: auto;
+  }
+
+  /* Открытая шторка-меню лежит под шапкой (z-50 против z-60): клики в верхней
+     полосе экрана должны доходить до ссылок меню, а не упираться в шапку. */
+  html.menu-open .site-header {
+    pointer-events: none;
+  }
+
+  /* Липкая шапка при скролле вверх (data-visible='true'): строка раскрывается целиком
+     на сплошной подложке: на главной (data-theme='dark') — тёмная, на остальных — светлая.
+     html:not(.menu-open) — при открытой шторке шапку по-прежнему правят правила html.menu-open. */
+  html:not(.menu-open) .site-header[data-scrolled='true'][data-visible='true'] {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    pointer-events: auto;
+  }
+
+  html:not(.menu-open) .site-header[data-theme='dark'][data-scrolled='true'][data-visible='true'] {
+    background-color: var(--color-dark-blue);
+    color: var(--color-bg);
+  }
+
+  /* Раскрытая строка: возвращаем логотип, навигацию и кнопки */
+  html:not(.menu-open) .site-header[data-scrolled='true'][data-visible='true'] [data-header-hide] {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0s;
   }
 
   .site-header [data-header-hide] {
@@ -247,6 +312,14 @@
     color: var(--color-bg);
   }
 
+  /* Пока дым клубится по светлой подложке (data-phase='cover' на .site-menu / html), крестик и шапка
+     остаются тёмными — как на «бумаге». После смены фазы на тёмную цвет возвращается к светлому. */
+  html.menu-open[data-menu-phase='cover'] .site-header,
+  html.menu-open[data-menu-phase='cover'] .site-header[data-theme='dark'],
+  html.menu-open[data-menu-phase='cover'] .site-header[data-scrolled='true'] {
+    color: var(--color-fg);
+  }
+
   /* ------------------------------------------------------------------
      Шторка-меню
      ------------------------------------------------------------------ */
@@ -263,23 +336,59 @@
     flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
-    background-color: var(--color-dark-blue);
     color: var(--color-bg);
-    /* Закрытая шторка убрана за верхний край экрана */
-    transform: translateY(-100%);
+    /* Закрытая шторка скрыта. visibility гаснет с задержкой — после того как фон и контент
+       погасли; задержка 0.45s синхронизирована с CLOSE_MS в SiteMenu.astro. */
     visibility: hidden;
-    transition:
-      transform 0.7s cubic-bezier(0.76, 0, 0.24, 1),
-      visibility 0s linear 0.7s;
+    transition: visibility 0s linear 0.45s;
   }
 
   .site-menu[data-state='opening'],
   .site-menu[data-state='open'] {
-    transform: translateY(0);
     visibility: visible;
+    transition: visibility 0s linear 0s;
+  }
+
+  /* Подложка шторки. Пока клубы дыма наползают — она светлая («бумага»): на тёмной главной чёрный дым
+     на тёмном фоне не виден. Когда дым закрыл экран, подложка перекрашивается в тёмную
+     (data-phase='reveal', таймер SMOKE_REVEAL_AT_MS в SiteMenu.astro) — и из дыма проступает меню. */
+  .site-menu__backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--color-bg);
+    opacity: 0;
     transition:
-      transform 0.7s cubic-bezier(0.76, 0, 0.24, 1),
-      visibility 0s linear 0s;
+      opacity 0.25s ease,
+      background-color 0.35s ease;
+  }
+
+  .site-menu[data-state='opening'] .site-menu__backdrop,
+  .site-menu[data-state='open'] .site-menu__backdrop {
+    opacity: 1;
+  }
+
+  .site-menu[data-phase='reveal'] .site-menu__backdrop {
+    background-color: var(--color-dark-blue);
+  }
+
+  /* Канвас с дымом (@bijection/smoke): лежит поверх контента шторки и тает, открывая меню.
+     Размер канваса и частицы задаёт скрипт SiteMenu.astro; здесь — слой и затухание.
+     Длительность затухания (0.65s) синхронизирована с SMOKE_FADE_MS в SiteMenu.astro. */
+  .site-menu__smoke {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    width: 100vw;
+    height: 100dvh;
+    pointer-events: none;
+    opacity: 1;
+  }
+
+  .site-menu__smoke[data-faded='true'] {
+    opacity: 0;
+    transition: opacity 0.65s ease;
   }
 
   .site-menu__inner {
@@ -290,14 +399,16 @@
     padding-block: var(--spacing-header) 2rem;
   }
 
-  /* Пункты меню выезжают слева по очереди, пока шторка опускается */
+  /* Пункты меню выступают слева по очереди — из-под рассеивающегося дыма.
+     Скрытие (шторка не открыта) — быстрое; появление — с задержкой, когда дым уже начал таять
+     (канвас затухает начиная с 0.7s, см. SMOKE_FADE_AT_MS в SiteMenu.astro). */
   .site-menu__item {
     --i: 0;
     opacity: 0;
     transform: translateX(-1.5rem);
     transition:
-      opacity 0.5s ease-out,
-      transform 0.5s ease-out;
+      opacity 0.25s ease-in,
+      transform 0.25s ease-in;
   }
 
   .site-menu__item:nth-child(2) {
@@ -324,7 +435,10 @@
   .site-menu[data-state='open'] .site-menu__item {
     opacity: 1;
     transform: none;
-    transition-delay: calc(0.3s + var(--i) * 0.06s);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    transition-delay: calc(0.8s + var(--i) * 0.045s);
   }
 
   /* Правая колонка (контакты и доп. разделы) выезжает справа */
@@ -332,27 +446,31 @@
     opacity: 0;
     transform: translateX(1.5rem);
     transition:
-      opacity 0.5s ease-out,
-      transform 0.5s ease-out;
+      opacity 0.25s ease-in,
+      transform 0.25s ease-in;
   }
 
   .site-menu[data-state='opening'] .site-menu__aside,
   .site-menu[data-state='open'] .site-menu__aside {
     opacity: 1;
     transform: none;
-    transition-delay: 0.35s;
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+    transition-delay: 0.9s;
   }
 
   /* Нижняя строка (копирайт и соцсети) */
   .site-menu__bar {
     opacity: 0;
-    transition: opacity 0.4s ease-out;
+    transition: opacity 0.25s ease-in;
   }
 
   .site-menu[data-state='opening'] .site-menu__bar,
   .site-menu[data-state='open'] .site-menu__bar {
     opacity: 1;
-    transition-delay: 0.5s;
+    transition: opacity 0.45s ease-out;
+    transition-delay: 1s;
   }
 }
 
@@ -913,6 +1031,21 @@
   .intro-rails.is-revealed .intro-rail-title {
     transition-delay: 0s;
   }
+}
+
+/* Липкая шапка при скролле вверх (data-visible='true'): раскрытая полоса компактнее шапки
+   на первом экране. Высота h-header (--spacing-header) на широких экранах доходит до 9rem,
+   поэтому здесь она своя — с меньшими отступами сверху и снизу (содержимое центрировано
+   через items-center). Селекторы выше по специфичности, чем утилита h-header, а этот блок
+   вне @layer — поэтому правило перекрывает утилиты Tailwind без !important. */
+html:not(.menu-open) .site-header[data-scrolled='true'][data-visible='true'] > div {
+  height: clamp(3.25rem, 4.5vw, 4.25rem);
+}
+
+/* Логотип тоже ужимаем под компактную полосу (иначе при w-32 он выше полосы) */
+html:not(.menu-open) .site-header[data-scrolled='true'][data-visible='true'] > div > a img {
+  width: auto;
+  height: 2.5rem;
 }
 
 /* Блок ниже не обёрнут в @layer — по правилам каскадных слоёв он перекрывает
