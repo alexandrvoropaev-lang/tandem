@@ -16,14 +16,15 @@
 - Главная: `Intro` → `Services` → `PortfolioPreview` → `Awards` (`src/pages/index.astro`).
 - Страницы: `/services/`, `/services/[slug]/`, `/portfolio/`, `/portfolio/[slug]/` (категория и проект
   в одном маршруте), `/articles/`, `/articles/[slug]/`, `/contacts/`, `/career/`, `/privacy/`, `404.astro`.
-- Виджеты: `Header` (тёмная тема на главной, скрытие при скролле), `MobileMenu` (`<dialog>`), `Footer`,
+- Виджеты: `Header` (тёмная тема на главной, сворачивается при скролле, раскрывается при скролле вверх,
+  кнопка «Заказать»), `SiteMenu` (шторка-меню, простое fade), `Footer`,
   `CookieBanner` (`localStorage`, событие `cookie-consent`).
 - UI: `Media`, `RichText`, `SocialLinks`, `Breadcrumbs`, `PageHeader`, `ProjectCard`, `ServiceCard`,
   `CategoryFilter`, `ArticleCard`.
 - SEO и мета: `Layout` (head, OG, JSON-LD `organizationJsonLd`), `breadcrumbJsonLd`, `articleJsonLd`,
   `seo.ts`, `robots.txt`, `sitemap` (`@astrojs/sitemap`, `/privacy/` исключён), favicon-набор.
 - Скрипты: `reveal.ts` (появление `[data-reveal]`), `Intro.astro` (видео + раскрытие текста),
-  `Header`/`MobileMenu` (шторка меню, `aria-expanded`).
+  `Header`/`SiteMenu` (липкая шапка `data-scrolled`/`data-visible`, шторка меню, `aria-expanded`).
 - Каталоги `src/data/*` заполнены заглушками `[ЗАПОЛНИТЬ: …]` (реальные тексты вносит владелец).
 
 **Ещё не сделано (из раздела «Планы»):**
@@ -70,7 +71,7 @@ src/
     sections/        Intro, Services, PortfolioPreview, Awards — секции главной
     ui/              Media, RichText, SocialLinks, Breadcrumbs, PageHeader,
                      ProjectCard, ServiceCard, CategoryFilter, ArticleCard
-    widgets/         Header, MobileMenu, Footer, CookieBanner
+    widgets/         Header, SiteMenu, Footer, CookieBanner
   data/              ВЕСЬ контент: site.ts, menu.ts, footer.ts, ui.ts, intro.ts,
                      home.ts, awards.ts, pages.ts, career.ts, articles.ts, services.ts, portfolio.ts
   lib/               types.ts, content.ts, directus.ts, media.ts, seo.ts, routes.ts
@@ -108,7 +109,7 @@ public/              favicon-набор, og-image.jpg, robots.txt, .htaccess, ic
 
 - Клиентский JS — в `<script>` внутри `.astro`-компонентов; один компонент — один скрипт.
 - Подписка на `astro:page-load`, защита от повторной инициализации через `dataset.ready`.
-- `SiteMenu` — шторка-меню с дымом (`@bijection/smoke`): роль `dialog`, `aria-modal`, `inert` у закрытой
+- `SiteMenu` — шторка-меню (fade): роль `dialog`, `aria-modal`, `inert` у закрытой
   панели; Esc, focus-trap и блокировка скролла (`html.menu-open`) — в скрипте компонента; кнопка в `Header`
   управляет через `aria-expanded` / `aria-controls`. Подробности — в разделе «Шапка и шторка-меню» ниже.
 - `CookieBanner` хранит выбор в `localStorage` (`cookie-consent`: `accepted` | `declined`)
@@ -236,3 +237,72 @@ public/              favicon-набор, og-image.jpg, robots.txt, .htaccess, ic
   `articleJsonLd` — на странице статьи. `Layout` принимает проп `jsonLd?: Record<string, unknown>[]`,
   экранирует `<` в `\u003c`; хелперы — `src/lib/seo.ts`.
 - Favicon-набор: `favicon.svg`, `favicon.ico`, `favicon-192.png` (подключён в `Layout`), `apple-touch-icon.png`.
+
+## Шапка и шторка-меню (сессия 2026-12-23)
+
+Что сделано в этой сессии — чтобы в следующем чате не переделывать и не упустить.
+Файлы: `src/components/widgets/SiteMenu.astro`, `src/components/widgets/Header.astro`,
+`src/styles/global.css`, `src/data/ui.ts`, `src/lib/types.ts`,
+`package.json` / `package-lock.json` (дым-библиотеки удалены: ни `@bijection/smoke`, ни `smoke-layer`).
+
+### Кнопка «Заказать» и липкая шапка (`Header.astro`, `global.css`)
+
+- Кнопка «Заказать»: на десктопе — текстовая `.site-header-order` (`hidden md:inline-flex`),
+  на мобильных — иконка рядом с бургером (`md:hidden`). Подпись — `ui.order_button` = `'Заказать'`
+  (`src/data/ui.ts`), поле добавлено в `UiLabels` (`src/lib/types.ts`). Обе кнопки с `[data-order-open]`
+  диспатчат `new CustomEvent('order:open')` на `document` — форму заказа подключать к этому событию.
+  Цвета кнопки: на главной (`[data-theme='dark']`) светлая с тёмным текстом, на остальных — тёмная.
+- Бургер `[data-menu-toggle]`: `cursor-pointer`, анимация в крестик через `group-aria-expanded`.
+- `initHeaderScroll` (`<script>` в Header.astro): `SCROLL_THRESHOLD = 50`, `SCROLL_EPSILON = 4`,
+  `requestAnimationFrame`, `AbortController` + сброс на `astro:before-swap`.
+  - `data-scrolled="true"` — шапка `position: fixed`, полоса `pointer-events: none`
+    (не перехватывает клики по контенту под ней, например по «Читать далее» в Intro),
+    кликабельны только видимые элементы (`[data-menu-toggle]`).
+  - `data-visible="true"` — липкая строка при скролле вверх: `[data-header-hide]` возвращаются
+    (opacity 1, visibility visible), скролл вниз — сворачивается обратно; при `y <= SCROLL_THRESHOLD`
+    `visible = false`. Направление — по дельте относительно `lastY` с порогом `SCROLL_EPSILON`.
+  - Подложка раскрытой строки (`html:not(.menu-open) .site-header[data-scrolled='true'][data-visible='true']`):
+    на главной (`data-theme='dark'`, `overlay` → `<Header overlay={isHome} />`) — `--color-dark-blue`,
+    на остальных — `--color-bg`; `pointer-events: auto`. Правила защищены `html:not(.menu-open)`:
+    при открытой шторке шапкой правят `html.menu-open`-правила.
+  - **Высота раскрытой полосы — компактная**: `clamp(3.25rem, 4.5vw, 4.25rem)` вместо `h-header`
+    (`--spacing-header: clamp(4.5rem, 9vw, 9rem)`), логотип в ней `height: 2.5rem; width: auto`.
+    Оба правила — в блоке в конце `global.css` **вне `@layer`**: в Tailwind v4 утилита `h-header`
+    лежит в слое utilities и перекрывает `@layer components` независимо от специфичности.
+    Проверено: на 1440px раскрытая полоса 65px (отступы 9px сверху/снизу), на 390px — 55px.
+    Шапка на первом экране (до скролла) остаётся высокой (`h-header`).
+
+### Шторка-меню (`SiteMenu.astro`)
+
+- Шторка — компонент `SiteMenu` (рендерится из `Header`: `<SiteMenu … />`), не `<dialog>`.
+  Разметка: `#site-menu.site-menu[data-site-menu][data-state="closed"]`, `role="dialog"`,
+  `aria-modal`, у закрытой панели `inert`. Внутри: `.site-menu__inner` (пункты `.site-menu__item`,
+  `.site-menu__aside`, `.site-menu__bar`). Тёмный фон (`--color-dark-blue`) — на самой панели
+  `.site-menu`; отдельной подложки `.site-menu__backdrop`, слоя дыма и текстуры `fog.png` больше нет.
+- **Анимация — только fade, без задержек.** Дым (сначала `@bijection/smoke`, потом `smoke-layer`)
+  пробовали и убрали — дым не понравился, CSS-фейд надёжнее и проще. Никаких staggered-задержек
+  у пунктов, `transform`/translate и фаз `data-phase` нет: весь контент шторки виден сразу
+  (opacity 1, задержки `0s`), а плавно меняется только `opacity` у `.site-menu` (0 → 1, 0.25s ease).
+- CSS (блок «Шторка-меню» в `global.css`):
+  - `.site-menu { opacity: 0; visibility: hidden; transition: opacity 0.25s ease, visibility 0s linear 0.25s }`;
+  - `.site-menu[data-state='opening'|'open'|'closing'] { visibility: visible; transition: opacity 0.25s ease, visibility 0s linear 0s }`;
+  - `.site-menu[data-state='opening'|'open'] { opacity: 1 }` (`closing` — opacity остаётся 0 → fade out);
+  - `@media (prefers-reduced-motion: reduce)` — `transition: none` для всех состояний.
+- Скрипт: состояния `closed` → `opening` (в следующем кадре `open`) → `closing` → `closed`;
+  `CLOSE_MS = 250` (совпадает с fade и задержкой `visibility`), `OPEN_STATE_FALLBACK_MS = 200`;
+  `prefers-reduced-motion` — `open()` сразу ставит `open` и фокусирует первый пункт, `close()` сразу
+  `closed`. Esc, focus-trap (Tab/Shift+Tab), клик по ссылке (`close(false)`), блокировка скролла
+  `html.menu-open { overflow: hidden; scrollbar-gutter: stable }`, `inert` на `main, footer, [data-cookie-banner]`,
+  сброс на `pageshow` (bfcache) и `astro:before-swap`.
+- Шапка при открытой шторке: `html.menu-open .site-header … { color: var(--color-bg) }` — крестик
+  светлый на тёмном фоне (без привязки к фазам). Шапка лежит выше шторки (z-60 против z-50).
+
+### Проверка (как повторять в следующем чате)
+
+- `npm run check`, `npm run lint`, `npm run build` — без ошибок.
+- Playwright (`chromium`): после клика по бургеру у `.site-menu` state `open`, computed `opacity`
+  растёт 0 → 1 за ~0.25s, `visibility: visible`, фон `rgb(26, 26, 39)`; у `.site-menu__item`,
+  `.site-menu__aside`, `.site-menu__bar` сразу `opacity: 1`, `transition-delay: 0s`, `transform: none`;
+  после закрытия `opacity: 0`, через ~0.25s `visibility: hidden`; Esc и повторное открытие работают;
+  при `reducedMotion: 'reduce'` transitionDuration ≈ 0 и состояние сразу `open`/`closed`.
+- В сборке (`dist/_astro/*.js`, `*.css`) упоминаний `smoke` нет, canvas в шторке нет.

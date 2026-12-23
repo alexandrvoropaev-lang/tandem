@@ -312,18 +312,14 @@
     color: var(--color-bg);
   }
 
-  /* Пока дым клубится по светлой подложке (data-phase='cover' на .site-menu / html), крестик и шапка
-     остаются тёмными — как на «бумаге». После смены фазы на тёмную цвет возвращается к светлому. */
-  html.menu-open[data-menu-phase='cover'] .site-header,
-  html.menu-open[data-menu-phase='cover'] .site-header[data-theme='dark'],
-  html.menu-open[data-menu-phase='cover'] .site-header[data-scrolled='true'] {
-    color: var(--color-fg);
-  }
-
   /* ------------------------------------------------------------------
      Шторка-меню
      ------------------------------------------------------------------ */
 
+  /* Шторка открывается и закрывается одним fade (opacity, 0.25s) — без дыма и без задержек
+     у пунктов: фон и содержимое проявляются вместе. Скрытая шторка (data-state='closed')
+     уходит через visibility с задержкой 0.25s — после того как погас fade; совпадает
+     с CLOSE_MS в SiteMenu.astro. */
   .site-menu {
     position: fixed;
     top: 0;
@@ -336,59 +332,36 @@
     flex-direction: column;
     overflow-y: auto;
     overscroll-behavior: contain;
+    background-color: var(--color-dark-blue);
     color: var(--color-bg);
-    /* Закрытая шторка скрыта. visibility гаснет с задержкой — после того как фон и контент
-       погасли; задержка 0.45s синхронизирована с CLOSE_MS в SiteMenu.astro. */
+    opacity: 0;
     visibility: hidden;
-    transition: visibility 0s linear 0.45s;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  .site-menu[data-state='opening'],
+  .site-menu[data-state='open'],
+  .site-menu[data-state='closing'] {
+    visibility: visible;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0s;
   }
 
   .site-menu[data-state='opening'],
   .site-menu[data-state='open'] {
-    visibility: visible;
-    transition: visibility 0s linear 0s;
-  }
-
-  /* Подложка шторки. Пока клубы дыма наползают — она светлая («бумага»): на тёмной главной чёрный дым
-     на тёмном фоне не виден. Когда дым закрыл экран, подложка перекрашивается в тёмную
-     (data-phase='reveal', таймер SMOKE_REVEAL_AT_MS в SiteMenu.astro) — и из дыма проступает меню. */
-  .site-menu__backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: -1;
-    background-color: var(--color-bg);
-    opacity: 0;
-    transition:
-      opacity 0.25s ease,
-      background-color 0.35s ease;
-  }
-
-  .site-menu[data-state='opening'] .site-menu__backdrop,
-  .site-menu[data-state='open'] .site-menu__backdrop {
     opacity: 1;
   }
 
-  .site-menu[data-phase='reveal'] .site-menu__backdrop {
-    background-color: var(--color-dark-blue);
-  }
-
-  /* Канвас с дымом (@bijection/smoke): лежит поверх контента шторки и тает, открывая меню.
-     Размер канваса и частицы задаёт скрипт SiteMenu.astro; здесь — слой и затухание.
-     Длительность затухания (0.65s) синхронизирована с SMOKE_FADE_MS в SiteMenu.astro. */
-  .site-menu__smoke {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 5;
-    width: 100vw;
-    height: 100dvh;
-    pointer-events: none;
-    opacity: 1;
-  }
-
-  .site-menu__smoke[data-faded='true'] {
-    opacity: 0;
-    transition: opacity 0.65s ease;
+  @media (prefers-reduced-motion: reduce) {
+    .site-menu,
+    .site-menu[data-state='opening'],
+    .site-menu[data-state='open'],
+    .site-menu[data-state='closing'] {
+      transition: none;
+    }
   }
 
   .site-menu__inner {
@@ -397,80 +370,6 @@
     flex-direction: column;
     justify-content: center;
     padding-block: var(--spacing-header) 2rem;
-  }
-
-  /* Пункты меню выступают слева по очереди — из-под рассеивающегося дыма.
-     Скрытие (шторка не открыта) — быстрое; появление — с задержкой, когда дым уже начал таять
-     (канвас затухает начиная с 0.7s, см. SMOKE_FADE_AT_MS в SiteMenu.astro). */
-  .site-menu__item {
-    --i: 0;
-    opacity: 0;
-    transform: translateX(-1.5rem);
-    transition:
-      opacity 0.25s ease-in,
-      transform 0.25s ease-in;
-  }
-
-  .site-menu__item:nth-child(2) {
-    --i: 1;
-  }
-
-  .site-menu__item:nth-child(3) {
-    --i: 2;
-  }
-
-  .site-menu__item:nth-child(4) {
-    --i: 3;
-  }
-
-  .site-menu__item:nth-child(5) {
-    --i: 4;
-  }
-
-  .site-menu__item:nth-child(6) {
-    --i: 5;
-  }
-
-  .site-menu[data-state='opening'] .site-menu__item,
-  .site-menu[data-state='open'] .site-menu__item {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.5s ease-out,
-      transform 0.5s ease-out;
-    transition-delay: calc(0.8s + var(--i) * 0.045s);
-  }
-
-  /* Правая колонка (контакты и доп. разделы) выезжает справа */
-  .site-menu__aside {
-    opacity: 0;
-    transform: translateX(1.5rem);
-    transition:
-      opacity 0.25s ease-in,
-      transform 0.25s ease-in;
-  }
-
-  .site-menu[data-state='opening'] .site-menu__aside,
-  .site-menu[data-state='open'] .site-menu__aside {
-    opacity: 1;
-    transform: none;
-    transition:
-      opacity 0.5s ease-out,
-      transform 0.5s ease-out;
-    transition-delay: 0.9s;
-  }
-
-  /* Нижняя строка (копирайт и соцсети) */
-  .site-menu__bar {
-    opacity: 0;
-    transition: opacity 0.25s ease-in;
-  }
-
-  .site-menu[data-state='opening'] .site-menu__bar,
-  .site-menu[data-state='open'] .site-menu__bar {
-    opacity: 1;
-    transition: opacity 0.45s ease-out;
-    transition-delay: 1s;
   }
 }
 
