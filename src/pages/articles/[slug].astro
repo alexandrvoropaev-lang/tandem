@@ -1,0 +1,84 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import Media from '../../components/ui/Media.astro';
+import RichText from '../../components/ui/RichText.astro';
+import { getArticles, getPagesContent, getSiteSettings, getUiLabels } from '../../lib/content';
+import { routes } from '../../lib/routes';
+import { articleJsonLd, breadcrumbJsonLd } from '../../lib/seo';
+import type { Article } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const articles = await getArticles();
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: { article },
+  }));
+}
+
+interface Props {
+  article: Article;
+}
+
+const { article } = Astro.props;
+const [pages, ui, site] = await Promise.all([getPagesContent(), getUiLabels(), getSiteSettings()]);
+
+const path = routes.article(article.slug);
+const crumbs = [
+  { label: ui.breadcrumb_home, href: routes.home },
+  { label: pages.articles.crumb, href: routes.articles },
+  { label: article.title },
+];
+
+const date = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+}).format(new Date(article.date_created));
+---
+
+<Layout
+  title={article.seo_title || article.title}
+  description={article.seo_description || article.excerpt}
+  jsonLd={[breadcrumbJsonLd(crumbs, site.url, path), articleJsonLd(article, site, path)]}
+>
+  <div class="container-x pt-8">
+    <Breadcrumbs label={ui.breadcrumb_label} items={crumbs} />
+  </div>
+
+  <article>
+    <header class="container-x pt-10 pb-8 md:pt-16 md:pb-12">
+      <time datetime={article.date_created} class="block text-sm text-muted">
+        {date}
+      </time>
+      <h1 class="mt-3 max-w-5xl text-[length:var(--text-h2)] leading-[1.05] font-bold">
+        {article.title}
+      </h1>
+      <p class="mt-6 max-w-2xl text-lg text-muted md:text-xl">{article.excerpt}</p>
+    </header>
+
+    {article.cover && (
+      <div class="container-x">
+        <Media
+          image={article.cover}
+          widths={[720, 1200, 1600]}
+          sizes="(min-width: 1600px) 1500px, 94vw"
+          loading="eager"
+          fetchpriority="high"
+          class="aspect-[16/9] w-full object-cover"
+        />
+      </div>
+    )}
+
+    <div class="container-x py-12 md:py-16">
+      <RichText html={article.content_html} class="rich-text max-w-3xl" />
+
+      <a
+        href={routes.articles}
+        class="mt-12 inline-block border-b border-fg pb-1 text-sm tracking-wide uppercase transition-colors hover:border-fg/40"
+      >
+        {pages.article_back}
+      </a>
+    </div>
+  </article>
+</Layout>

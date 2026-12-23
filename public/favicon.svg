@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Tandem Digital">
+  <rect width="64" height="64" rx="14" fill="#13131d"/>
+  <text x="30" y="42" text-anchor="middle" font-family="'Source Sans Pro', Arial, sans-serif" font-size="30" font-weight="700" fill="#f0edf2">TD</text>
+  <circle cx="48" cy="48" r="4.5" fill="#ec5a64"/>
+</svg>

@@ -1,0 +1,946 @@
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Дизайн-токены — перенесены 1:1 из старого сайта (styles.min.css :root)
+   ------------------------------------------------------------------ */
+@theme {
+  --font-sans: 'Source Sans Pro', ui-sans-serif, system-ui, sans-serif;
+
+  /* Цвета старого сайта */
+  --color-bg: #f0edf2; /* --white */
+  --color-fg: #13131d; /* --black */
+  --color-dark: #13131d; /* --black, фон тёмных секций */
+  --color-dark-blue: #1a1a27; /* --dark-blue */
+  --color-accent: #ec5a64; /* --red */
+  --color-accent-hover: #f27a82; /* ЗАМЕНИТЬ: hover акцента */
+  --color-line: rgba(122, 112, 117, 0.3); /* --border-light-grey02 */
+  --color-muted: rgba(122, 112, 117, 1); /* приглушённый текст */
+
+  /* Брейкпоинты старого сайта (mobile-first) */
+  --breakpoint-xs: 500px;
+  --breakpoint-sm: 560px;
+  --breakpoint-md: 969px;
+  --breakpoint-lg: 1299px;
+  --breakpoint-xl: 1600px;
+
+  /* Отступы-проценты старого сайта */
+  --spacing-gutter: 3%; /* --space45 / --space12p на десктопе */
+  --spacing-block: 100px; /* --space100 */
+  --spacing-block-lg: 125px; /* --space125 */
+
+  /* Высота шапки: от 4.5rem на мобильных до 9rem на широких экранах (старый сайт: 135–155px) */
+  --spacing-header: clamp(4.5rem, 9vw, 9rem);
+
+  /* Крупные vw-заголовки */
+  --text-h2: clamp(2rem, 4.5vw, 5rem);
+  --text-h1: clamp(2.75rem, 8vw, 9rem);
+
+  /* Пункты шторки-меню (старый сайт: 2.3vw на десктопе, ~2.35em на мобильных) */
+  --text-menu: clamp(2rem, 2.6vw, 2.5rem);
+}
+
+@layer base {
+  html {
+    font-size: 17px;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Блокировка скролла при открытом меню-шторке.
+     scrollbar-gutter: stable не даёт контенту прыгнуть вправо, пока скрыт скроллбар. */
+  html.menu-open {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-weight: 300;
+    line-height: 1.667;
+    overflow-x: hidden;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
+  /* Якорь «Перейти к содержимому» не должен уезжать под шапку */
+  #main {
+    scroll-margin-top: var(--spacing-header);
+  }
+}
+
+@layer components {
+  .skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: -100px;
+    z-index: 100;
+    padding: 0.75rem 1rem;
+    background: var(--color-dark);
+    color: var(--color-bg);
+    transition: top 0.2s ease;
+  }
+
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+
+  .container-x {
+    width: 100%;
+    max-width: 1600px;
+    margin-inline: auto;
+    padding-inline: var(--spacing-gutter);
+  }
+
+  /* Cookie-баннер скрыт по умолчанию; показывает скрипт (data-state='visible') */
+  [data-cookie-banner] {
+    display: none;
+  }
+
+  [data-cookie-banner][data-state='visible'] {
+    display: block;
+  }
+
+  /* Типографика rich-text: HTML приходит из контента и рендерится через <RichText> */
+  .rich-text > * + * {
+    margin-top: 1.25em;
+  }
+
+  .rich-text h2 {
+    font-size: 2rem;
+    line-height: 1.15;
+    font-weight: 700;
+    margin-top: 1.75em;
+  }
+
+  .rich-text h3 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 700;
+    margin-top: 1.5em;
+  }
+
+  .rich-text h4 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 600;
+    margin-top: 1.25em;
+  }
+
+  .rich-text a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .rich-text ul,
+  .rich-text ol {
+    padding-left: 1.25em;
+  }
+
+  .rich-text ul {
+    list-style: disc;
+  }
+
+  .rich-text ol {
+    list-style: decimal;
+  }
+
+  .rich-text li + li {
+    margin-top: 0.4em;
+  }
+
+  .rich-text blockquote {
+    border-left: 2px solid var(--color-accent);
+    padding-left: 1.25em;
+    font-style: italic;
+  }
+
+  .rich-text figure img,
+  .rich-text img {
+    width: 100%;
+    height: auto;
+  }
+
+  .rich-text figcaption {
+    margin-top: 0.75em;
+    font-size: 0.9rem;
+    color: var(--color-muted);
+  }
+
+  .rich-text hr {
+    border-color: var(--color-line);
+  }
+
+  .rich-text table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .rich-text th,
+  .rich-text td {
+    border: 1px solid var(--color-line);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+
+  /* ------------------------------------------------------------------
+     Шапка
+     ------------------------------------------------------------------ */
+
+  .site-header {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    /* Выше шторки-меню (z-50), чтобы кнопка-крестик оставалась кликабельной */
+    z-index: 60;
+    color: var(--color-fg);
+    transition: color 0.3s ease;
+  }
+
+  /* Главная: шапка лежит поверх тёмного первого экрана */
+  .site-header[data-theme='dark'] {
+    color: var(--color-bg);
+  }
+
+  /* После скролла шапка закрепляется и остаётся только кнопка меню */
+  .site-header[data-scrolled='true'] {
+    position: fixed;
+    color: var(--color-fg);
+  }
+
+  .site-header [data-header-hide] {
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0s;
+  }
+
+  .site-header[data-scrolled='true'] [data-header-hide],
+  html.menu-open .site-header [data-header-hide] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+      opacity 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+
+  /* При открытом меню кнопка-гамбургер становится крестиком поверх тёмной шторки */
+  html.menu-open .site-header,
+  html.menu-open .site-header[data-theme='dark'],
+  html.menu-open .site-header[data-scrolled='true'] {
+    color: var(--color-bg);
+  }
+
+  /* ------------------------------------------------------------------
+     Шторка-меню
+     ------------------------------------------------------------------ */
+
+  .site-menu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    /* 100vw (а не inset: 0) — чтобы шторка перекрывала и полосу скроллбара/scrollbar-gutter */
+    width: 100vw;
+    height: 100dvh;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-dark-blue);
+    color: var(--color-bg);
+    /* Закрытая шторка убрана за верхний край экрана */
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition:
+      transform 0.7s cubic-bezier(0.76, 0, 0.24, 1),
+      visibility 0s linear 0.7s;
+  }
+
+  .site-menu[data-state='opening'],
+  .site-menu[data-state='open'] {
+    transform: translateY(0);
+    visibility: visible;
+    transition:
+      transform 0.7s cubic-bezier(0.76, 0, 0.24, 1),
+      visibility 0s linear 0s;
+  }
+
+  .site-menu__inner {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: var(--spacing-header) 2rem;
+  }
+
+  /* Пункты меню выезжают слева по очереди, пока шторка опускается */
+  .site-menu__item {
+    --i: 0;
+    opacity: 0;
+    transform: translateX(-1.5rem);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+  }
+
+  .site-menu__item:nth-child(2) {
+    --i: 1;
+  }
+
+  .site-menu__item:nth-child(3) {
+    --i: 2;
+  }
+
+  .site-menu__item:nth-child(4) {
+    --i: 3;
+  }
+
+  .site-menu__item:nth-child(5) {
+    --i: 4;
+  }
+
+  .site-menu__item:nth-child(6) {
+    --i: 5;
+  }
+
+  .site-menu[data-state='opening'] .site-menu__item,
+  .site-menu[data-state='open'] .site-menu__item {
+    opacity: 1;
+    transform: none;
+    transition-delay: calc(0.3s + var(--i) * 0.06s);
+  }
+
+  /* Правая колонка (контакты и доп. разделы) выезжает справа */
+  .site-menu__aside {
+    opacity: 0;
+    transform: translateX(1.5rem);
+    transition:
+      opacity 0.5s ease-out,
+      transform 0.5s ease-out;
+  }
+
+  .site-menu[data-state='opening'] .site-menu__aside,
+  .site-menu[data-state='open'] .site-menu__aside {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.35s;
+  }
+
+  /* Нижняя строка (копирайт и соцсети) */
+  .site-menu__bar {
+    opacity: 0;
+    transition: opacity 0.4s ease-out;
+  }
+
+  .site-menu[data-state='opening'] .site-menu__bar,
+  .site-menu[data-state='open'] .site-menu__bar {
+    opacity: 1;
+    transition-delay: 0.5s;
+  }
+}
+
+/* Появление блоков: класс .is-revealed ставит src/scripts/reveal.ts */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+/* ------------------------------------------------------------------
+   Секция Intro на главной: h1, полосы справа, раскрывающийся текст
+   ------------------------------------------------------------------ */
+.intro {
+  --intro-inset: 12%;
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  padding-bottom: 5%;
+  background-color: var(--color-dark-blue);
+  color: var(--color-bg);
+}
+
+/* Фоновое видео — еле заметный слой под контентом */
+.intro-backdrop {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.intro-backdrop-video {
+  width: 100%;
+  height: auto;
+  opacity: 0.1;
+  mix-blend-mode: screen;
+  object-fit: cover;
+}
+
+/* Вертикальные линии и декор справа */
+.intro-rails {
+  position: absolute;
+  top: 0;
+  right: var(--intro-inset);
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  width: 35%;
+  height: 115%;
+  pointer-events: none;
+}
+
+.intro-rails[data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.intro-rail {
+  position: relative;
+  width: 1px;
+  height: 100%;
+  margin-left: 20%;
+  background-color: var(--color-line);
+}
+
+.intro-rail:nth-child(1),
+.intro-rail:nth-child(3) {
+  top: 15%;
+  height: 85%;
+}
+
+.intro-rail:nth-child(4) {
+  top: 12%;
+}
+
+.intro-rail:nth-child(4)::before {
+  content: '';
+  position: absolute;
+  width: 2px;
+  height: 5vh;
+  background-color: var(--color-accent);
+}
+
+.intro-rail-texture {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+
+.intro-rail-texture--top {
+  top: 20%;
+  right: -10%;
+}
+
+.intro-rail-texture--bottom {
+  bottom: -3%;
+  right: 40%;
+}
+
+.intro-rail-bar {
+  position: absolute;
+  bottom: 2%;
+  left: 35%;
+  width: 20px;
+  height: 120px;
+  background-color: var(--color-accent);
+}
+
+.intro-rail-title {
+  position: absolute;
+  top: 42%;
+  left: 80%;
+  width: 200px;
+  height: 75px;
+  margin-top: 50px;
+  margin-left: -50px;
+  font-size: 8.3vw;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--color-bg);
+  opacity: 0;
+  filter: blur(3px);
+  transform: rotate(90deg);
+  transition:
+    opacity 0.7s ease-out,
+    filter 0.7s ease-out;
+}
+
+.intro-rails.is-revealed .intro-rail-title {
+  opacity: 1;
+  filter: blur(0);
+}
+
+/* Заголовок h1 */
+.intro-heading {
+  position: relative;
+  width: 65%;
+  margin: 0 var(--intro-inset) 5% var(--intro-inset);
+  padding-top: 17%;
+  padding-left: 10%;
+}
+
+.intro-heading::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6vw;
+  height: 4px;
+  margin-top: 33%;
+  background-color: var(--color-bg);
+}
+
+.intro-title {
+  margin-bottom: 70px;
+  font-size: 4.5vw;
+  font-weight: 400;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--color-bg);
+  -webkit-text-fill-color: transparent;
+}
+
+.intro-title > span {
+  display: block;
+  opacity: 0;
+  filter: blur(3px);
+  transition:
+    opacity 0.7s ease-out,
+    filter 0.7s ease-out;
+}
+
+.intro-title-lead {
+  margin-bottom: 2%;
+  font-size: 0.8vw;
+  font-weight: 300;
+  letter-spacing: 0.3vw;
+  text-transform: uppercase;
+}
+
+.intro-title-line {
+  margin-top: 5px;
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.intro-title strong {
+  font-weight: 700;
+  color: var(--color-accent);
+  -webkit-text-stroke: 1px var(--color-accent);
+  -webkit-text-fill-color: var(--color-accent);
+}
+
+/* Анимация h1: строки проявляются по очереди, снимается размытие.
+   Класс .is-revealed ставит src/scripts/reveal.ts на обёртку [data-reveal]. */
+.intro-title[data-reveal] {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+.intro-title.is-revealed > span {
+  opacity: 1;
+  filter: blur(0);
+}
+
+.intro-title.is-revealed > span:nth-child(2) {
+  transition-delay: 0.2s;
+}
+
+.intro-title.is-revealed > span:nth-child(3) {
+  transition-delay: 0.4s;
+}
+
+.intro-title.is-revealed > span:nth-child(4) {
+  transition-delay: 0.6s;
+}
+
+/* Картинка секции */
+.intro-media {
+  position: relative;
+  left: 0;
+  z-index: 2;
+  width: 66.7%;
+  margin-bottom: 12%;
+}
+
+.intro-media-frame {
+  width: 100%;
+  height: 60vh;
+  overflow: hidden;
+}
+
+.intro-media-img {
+  width: 100%;
+  height: auto;
+}
+
+.intro-media-texture {
+  position: absolute;
+  z-index: 2;
+  max-width: none;
+  height: auto;
+}
+
+.intro-media-texture--top {
+  top: -10%;
+  right: 10%;
+}
+
+.intro-media-texture--bottom {
+  bottom: -20px;
+  left: 18%;
+}
+
+/* Раскрывающийся текст */
+.intro-content {
+  position: relative;
+  z-index: 2;
+  margin: 0 40% 0 var(--intro-inset);
+}
+
+.intro-heading-text {
+  margin-bottom: 2vh;
+  font-size: 1.9vw;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--color-bg);
+}
+
+.intro-heading-text strong {
+  font-weight: 700;
+}
+
+.intro-body {
+  font-size: 1.15vw;
+  line-height: 1.75;
+  color: var(--color-bg);
+}
+
+.intro-body p {
+  margin-bottom: 35px;
+  font-size: inherit;
+}
+
+.intro-body p:last-child {
+  margin-bottom: 0;
+}
+
+.intro-reveal--body[data-reveal] {
+  transition-delay: 0.3s;
+}
+
+.intro-cta-wrap[data-reveal] {
+  transition-delay: 0.5s;
+}
+
+/* Свёрнутый вводный текст: у второго абзаца видны три строки, третья растворяется.
+   Высоту абзаца анимирует скрипт Intro.astro (max-height), растворение — .intro-text-fade. */
+.intro-text {
+  position: relative;
+}
+
+.intro-text.is-collapsible .intro-body > p:last-child {
+  overflow: hidden;
+  transition: max-height 0.5s ease;
+}
+
+.intro-text-fade {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1.75em;
+  font-size: 1.15vw;
+  background: linear-gradient(to bottom, transparent, var(--color-dark-blue));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+.intro-text.is-collapsible:not(.is-expanded) .intro-text-fade {
+  opacity: 1;
+}
+
+.intro-cta {
+  position: relative;
+  display: inline-block;
+  padding: 0 0 0.35em;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  font-size: 1vw;
+  font-weight: inherit;
+  letter-spacing: 0.5vw;
+  text-align: left;
+  text-transform: uppercase;
+  color: var(--color-bg);
+  cursor: pointer;
+}
+
+.intro-cta::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background-color: var(--color-bg);
+}
+
+@media (max-width: 1299px) {
+  .intro {
+    --intro-inset: 8%;
+  }
+
+  .intro-rail-bar {
+    left: 33%;
+  }
+
+  .intro-rail-title {
+    left: 75%;
+  }
+
+  .intro-heading {
+    width: 60%;
+    margin: 0 var(--intro-inset) 10% var(--intro-inset);
+    padding-top: 25%;
+  }
+
+  .intro-heading::before {
+    margin-top: 48%;
+  }
+
+  .intro-media {
+    width: 70.5%;
+    margin-bottom: 5%;
+  }
+
+  .intro-media-texture--bottom {
+    bottom: 10px;
+  }
+
+  .intro-content {
+    margin: 0 35% 50px var(--intro-inset);
+  }
+}
+
+@media (max-width: 969px) {
+  .intro {
+    --intro-inset: 5%;
+    padding-bottom: 0;
+  }
+
+  .intro-rail-bar,
+  .intro-rail-texture,
+  .intro-rail-title,
+  .intro-rail:nth-child(4) {
+    display: none;
+  }
+
+  .intro-rails {
+    right: auto;
+    left: var(--intro-inset);
+    z-index: 2;
+    justify-content: flex-start;
+    width: 70%;
+    height: 50%;
+  }
+
+  .intro-rail:nth-child(3)::before {
+    content: '';
+    position: absolute;
+    width: 2px;
+    height: 5vh;
+    background-color: var(--color-accent);
+  }
+
+  .intro-heading {
+    width: auto;
+    margin: 0 var(--intro-inset) 80px var(--intro-inset);
+    padding-top: 300px;
+    padding-left: 0;
+  }
+
+  .intro-heading::before {
+    display: none;
+  }
+
+  .intro-title {
+    margin-bottom: 70px;
+    font-size: 2.5rem;
+  }
+
+  .intro-title-lead {
+    margin-bottom: 15px;
+    font-size: 0.85rem;
+    letter-spacing: 0.3rem;
+  }
+
+  .intro-title-line {
+    margin-top: 5px;
+    font-size: 2.5rem;
+  }
+
+  .intro-media {
+    left: auto;
+    width: auto;
+    margin: 0 var(--intro-inset) 100px var(--intro-inset);
+  }
+
+  .intro-media-frame {
+    height: 300px;
+  }
+
+  .intro-media-img {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .intro-media-texture--top {
+    top: -10%;
+    right: 10%;
+  }
+
+  .intro-media-texture--bottom {
+    bottom: -5%;
+    left: 10%;
+  }
+
+  .intro-content {
+    margin: 0 var(--intro-inset) 50px var(--intro-inset);
+  }
+
+  .intro-heading-text {
+    font-size: 1.85rem;
+  }
+
+  .intro-body {
+    font-size: 1rem;
+  }
+
+  .intro-text-fade {
+    font-size: 1rem;
+  }
+
+  .intro-cta {
+    font-size: 0.85rem;
+    letter-spacing: 0.35rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .intro-heading {
+    padding-top: 200px;
+  }
+}
+
+@media (max-width: 500px) {
+  .intro-heading {
+    margin-bottom: 80px;
+    padding-top: 200px;
+  }
+
+  .intro-title {
+    font-size: 2rem;
+  }
+
+  .intro-title-lead {
+    font-size: 0.85rem;
+  }
+
+  .intro-title-line {
+    font-size: 2rem;
+  }
+
+  .intro-heading-text {
+    font-size: 1.65rem;
+  }
+
+  .intro-media-frame {
+    height: 250px;
+  }
+
+  .intro-content {
+    margin-bottom: 100px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-text.is-collapsible .intro-body > p:last-child,
+  .intro-text-fade {
+    transition: none;
+  }
+
+  .intro-title[data-reveal] > span,
+  .intro-rail-title,
+  .intro-reveal--body[data-reveal],
+  .intro-cta-wrap[data-reveal] {
+    opacity: 1;
+    filter: none;
+    transition: none;
+  }
+
+  .intro-title.is-revealed > span,
+  .intro-rails.is-revealed .intro-rail-title {
+    transition-delay: 0s;
+  }
+}
+
+/* Блок ниже не обёрнут в @layer — по правилам каскадных слоёв он перекрывает
+   утилиты Tailwind и компоненты без !important. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    scroll-behavior: auto;
+  }
+
+  .site-header,
+  .site-header *,
+  .site-menu,
+  .site-menu * {
+    transition-duration: 0.01ms;
+    transition-delay: 0s;
+  }
+}

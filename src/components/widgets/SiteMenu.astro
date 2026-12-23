@@ -1,0 +1,328 @@
+---
+import type { ContactChannel, MenuItem, SocialLink } from '../../lib/types';
+
+interface Props {
+  main: MenuItem[];
+  secondary: MenuItem[];
+  contacts: ContactChannel[];
+  socials: SocialLink[];
+  siteTitle: string;
+  year: number;
+  title: string;
+  navLabel: string;
+  secondaryLabel: string;
+  contactsTitle: string;
+  socialsLabel: string;
+}
+
+const {
+  main,
+  secondary,
+  contacts,
+  socials,
+  siteTitle,
+  year,
+  title,
+  navLabel,
+  secondaryLabel,
+  contactsTitle,
+  socialsLabel,
+} = Astro.props;
+---
+
+<div
+  id="site-menu"
+  class="site-menu"
+  data-site-menu
+  data-state="closed"
+  role="dialog"
+  aria-modal="true"
+  aria-label={title}
+  inert
+>
+  <div class="container-x site-menu__inner">
+    <div class="grid gap-10 md:grid-cols-[55fr_45fr] md:gap-12">
+      <nav aria-label={navLabel}>
+        <ul class="flex flex-col">
+          {
+            main.map((item) => (
+              <li class="site-menu__item">
+                <a
+                  href={item.href}
+                  class="block w-fit py-1 text-menu leading-tight font-light tracking-tight transition-[color,translate] duration-300 hover:translate-x-2 hover:text-accent focus-visible:translate-x-2"
+                >
+                  {item.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <div class="site-menu__aside md:border-l md:border-bg/20 md:pl-10 lg:pl-16">
+        <div>
+          <p class="text-sm tracking-[0.15em] text-bg/60 uppercase">{contactsTitle}</p>
+          <ul class="mt-4 flex flex-col gap-1">
+            {
+              contacts.map((contact) => (
+                <li>
+                  <a
+                    href={contact.href}
+                    class="inline-flex min-h-11 items-center text-lg transition-colors hover:text-accent"
+                  >
+                    {contact.title}: {contact.value}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+
+        <nav aria-label={secondaryLabel} class="mt-8">
+          <ul class="flex flex-col gap-1">
+            {
+              secondary.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    class="inline-flex min-h-11 items-center text-lg transition-colors hover:text-accent"
+                  >
+                    {item.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+      </div>
+    </div>
+
+    <div
+      class="site-menu__bar mt-12 flex flex-col gap-3 border-t border-bg/20 pt-6 text-sm text-bg/60 md:flex-row md:items-center md:justify-between"
+    >
+      <p>&copy; {year} {siteTitle}</p>
+      {
+        socials.length > 0 && (
+          <ul aria-label={socialsLabel} class="flex flex-wrap items-center gap-x-2">
+            {socials.map((social, index) => (
+              <li class="flex items-center gap-2">
+                <a
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+                >
+                  {social.title}
+                </a>
+                {index < socials.length - 1 && <span aria-hidden="true">/</span>}
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+  </div>
+</div>
+
+<script>
+  type MenuState = 'closed' | 'opening' | 'open' | 'closing';
+
+  const FOCUSABLE =
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+  // Страховка, если transitionend не пришёл (скрытый таб, отключённые анимации)
+  const TRANSITION_FALLBACK_MS = 900;
+  const OPEN_STATE_FALLBACK_MS = 200;
+  // Что уходит в inert, пока открыта шторка (шапку не трогаем: в ней кнопка-крестик)
+  const BACKGROUND_SELECTOR = 'main, footer, [data-cookie-banner]';
+
+  function initSiteMenu(): void {
+    const panel = document.querySelector<HTMLElement>('[data-site-menu]');
+    const toggle = document.querySelector<HTMLButtonElement>('[data-menu-toggle]');
+    if (!panel || !toggle || panel.dataset.ready === 'true') return;
+    panel.dataset.ready = 'true';
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const root = document.documentElement;
+
+    let state: MenuState = 'closed';
+    let closeTimer = 0;
+    let openTimer = 0;
+    let openFrame = 0;
+
+    const labelOpen = toggle.dataset.labelOpen ?? '';
+    const labelClose = toggle.dataset.labelClose ?? '';
+
+    const setState = (next: MenuState): void => {
+      state = next;
+      panel.dataset.state = next;
+    };
+
+    const setExpanded = (expanded: boolean): void => {
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', expanded ? labelClose : labelOpen);
+    };
+
+    const setBackgroundInert = (inert: boolean): void => {
+      document.querySelectorAll<HTMLElement>(BACKGROUND_SELECTOR).forEach((element) => {
+        element.inert = inert;
+      });
+    };
+
+    const clearOpenTimers = (): void => {
+      if (openTimer) window.clearTimeout(openTimer);
+      if (openFrame) window.cancelAnimationFrame(openFrame);
+      openTimer = 0;
+      openFrame = 0;
+    };
+
+    const open = (): void => {
+      if (state === 'open' || state === 'opening') return;
+      if (closeTimer) window.clearTimeout(closeTimer);
+      closeTimer = 0;
+
+      panel.inert = false;
+      setState('opening');
+      root.classList.add('menu-open');
+      setBackgroundInert(true);
+      setExpanded(true);
+
+      // Следующий кадр: transition стартует из закрытого положения,
+      // а фокус переводится в уже видимую панель.
+      openFrame = window.requestAnimationFrame(() => {
+        openFrame = 0;
+        if (state !== 'opening') return;
+        setState('open');
+        panel.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true });
+      });
+      openTimer = window.setTimeout(() => {
+        if (state === 'opening') setState('open');
+      }, OPEN_STATE_FALLBACK_MS);
+    };
+
+    const finishClose = (): void => {
+      if (closeTimer) window.clearTimeout(closeTimer);
+      closeTimer = 0;
+      if (state !== 'closing') return;
+      setState('closed');
+      panel.inert = true;
+    };
+
+    const close = (returnFocus: boolean): void => {
+      if (state === 'closed' || state === 'closing') return;
+      clearOpenTimers();
+      setState('closing');
+      root.classList.remove('menu-open');
+      setBackgroundInert(false);
+      setExpanded(false);
+      if (returnFocus) toggle.focus({ preventScroll: true });
+
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        finishClose();
+        return;
+      }
+
+      const onTransitionEnd = (event: TransitionEvent): void => {
+        if (event.target !== panel || event.propertyName !== 'transform') return;
+        panel.removeEventListener('transitionend', onTransitionEnd);
+        finishClose();
+      };
+
+      panel.addEventListener('transitionend', onTransitionEnd);
+      closeTimer = window.setTimeout(() => {
+        panel.removeEventListener('transitionend', onTransitionEnd);
+        finishClose();
+      }, TRANSITION_FALLBACK_MS);
+    };
+
+    const focusableInScope = (): HTMLElement[] => [
+      toggle,
+      ...panel.querySelectorAll<HTMLElement>(FOCUSABLE),
+    ];
+
+    toggle.addEventListener(
+      'click',
+      () => {
+        if (state === 'open' || state === 'opening') close(true);
+        else open();
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      'keydown',
+      (event) => {
+        if (state !== 'open' && state !== 'opening') return;
+
+        if (event.key === 'Escape') {
+          event.preventDefault();
+          close(true);
+          return;
+        }
+
+        if (event.key !== 'Tab') return;
+
+        const items = focusableInScope();
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement as HTMLElement | null;
+
+        if (!event.shiftKey && active === last) {
+          event.preventDefault();
+          first.focus();
+        } else if (event.shiftKey && active === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!active || !items.includes(active)) {
+          event.preventDefault();
+          first.focus();
+        }
+      },
+      { signal },
+    );
+
+    panel.addEventListener(
+      'click',
+      (event) => {
+        const link = (event.target as HTMLElement | null)?.closest('a[href]');
+        if (link) close(false);
+      },
+      { signal },
+    );
+
+    // Возврат из bfcache: меню не должно «залипнуть» открытым
+    window.addEventListener(
+      'pageshow',
+      (event) => {
+        if (!event.persisted) return;
+        clearOpenTimers();
+        if (closeTimer) window.clearTimeout(closeTimer);
+        closeTimer = 0;
+        state = 'closed';
+        panel.dataset.state = 'closed';
+        panel.inert = true;
+        root.classList.remove('menu-open');
+        setBackgroundInert(false);
+        setExpanded(false);
+      },
+      { signal },
+    );
+
+    // Уход со страницы через ClientRouter: снимаем блокировку скролла, inert и слушатели
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        clearOpenTimers();
+        if (closeTimer) window.clearTimeout(closeTimer);
+        controller.abort();
+        root.classList.remove('menu-open');
+        setBackgroundInert(false);
+        panel.dataset.state = 'closed';
+        panel.inert = true;
+      },
+      { signal },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initSiteMenu);
+</script>

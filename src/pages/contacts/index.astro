@@ -1,0 +1,60 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import SocialLinks from '../../components/ui/SocialLinks.astro';
+import { getPagesContent, getSiteSettings, getUiLabels } from '../../lib/content';
+import { routes } from '../../lib/routes';
+import { breadcrumbJsonLd } from '../../lib/seo';
+
+const [site, pages, ui] = await Promise.all([getSiteSettings(), getPagesContent(), getUiLabels()]);
+
+const crumbs = [{ label: ui.breadcrumb_home, href: routes.home }, { label: pages.contacts.crumb }];
+---
+
+<Layout
+  title={pages.contacts.title}
+  description={pages.contacts.description}
+  jsonLd={[breadcrumbJsonLd(crumbs, site.url, routes.contacts)]}
+>
+  <div class="container-x pt-8">
+    <Breadcrumbs label={ui.breadcrumb_label} items={crumbs} />
+  </div>
+
+  <PageHeader
+    eyebrow={pages.contacts.eyebrow}
+    title={pages.contacts.title}
+    description={pages.contacts.description}
+  />
+
+  <section class="container-x pb-16 md:pb-24">
+    <h2 class="max-w-4xl text-[length:var(--text-h2)] leading-[1.05] font-bold">
+      {pages.contacts_channels_title}
+    </h2>
+
+    <ul class="mt-10 grid gap-6 md:grid-cols-2">
+      {site.contacts.map((contact) => (
+        <li data-reveal>
+          <a
+            href={contact.href}
+            class="group flex h-full flex-col justify-between gap-8 border border-line p-6 transition-colors hover:border-accent md:p-8"
+          >
+            <span class="text-sm tracking-wide text-muted uppercase">{contact.title}</span>
+            <span class="text-2xl font-bold break-words transition-colors group-hover:text-accent md:text-3xl">
+              {contact.value}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    {site.socials.length > 0 && (
+      <div class="mt-14">
+        <h2 class="text-lg font-bold">{pages.contacts_socials_title}</h2>
+        <SocialLinks items={site.socials} label={ui.socials_label} class="mt-4" />
+      </div>
+    )}
+
+    <p class="mt-12 max-w-2xl text-muted">{pages.contacts_note}</p>
+  </section>
+</Layout>

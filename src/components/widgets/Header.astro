@@ -1,0 +1,166 @@
+---
+import Media from '../ui/Media.astro';
+import SiteMenu from './SiteMenu.astro';
+import {
+  getHeaderNav,
+  getMenuOverlay,
+  getSiteSettings,
+  getUiLabels,
+} from '../../lib/content';
+import { routes } from '../../lib/routes';
+
+interface Props {
+  /** Шапка лежит поверх тёмного первого экрана (главная) */
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+
+const [nav, menuOverlay, site, ui] = await Promise.all([
+  getHeaderNav(),
+  getMenuOverlay(),
+  getSiteSettings(),
+  getUiLabels(),
+]);
+
+const logo = overlay ? site.logo_light : site.logo_dark;
+const year = new Date().getFullYear();
+---
+
+<header
+  class="site-header"
+  data-site-header
+  data-theme={overlay ? 'dark' : 'light'}
+  data-scrolled="false"
+>
+  <div
+    class="container-x grid h-header grid-cols-[1fr_auto] items-center gap-6 md:grid-cols-[1fr_auto_1fr]"
+  >
+    <a
+      href={routes.home}
+      class="justify-self-start"
+      aria-label={site.title}
+      data-header-hide
+    >
+      {logo ? (
+        <Media
+          image={logo}
+          widths={[128, 256]}
+          sizes="(min-width: 1299px) 128px, (min-width: 969px) 112px, 96px"
+          loading="eager"
+          fetchpriority="high"
+          class="h-auto w-24 md:w-28 lg:w-32"
+        />
+      ) : (
+        <span class="text-lg font-bold tracking-wide uppercase">{site.title}</span>
+      )}
+    </a>
+
+    <nav aria-label={ui.nav_label} class="hidden md:block" data-header-hide>
+      <ul class="flex items-center gap-6 lg:gap-10">
+        {nav.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="inline-flex min-h-11 items-center text-xs tracking-[0.15em] uppercase transition-colors hover:text-accent lg:text-sm"
+            >
+              {item.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-3 justify-self-end md:gap-5">
+      <a
+        href={routes.contacts}
+        class="hidden min-h-11 items-center text-xs tracking-[0.15em] uppercase transition-colors hover:text-accent md:inline-flex lg:text-sm"
+        data-header-hide
+      >
+        {ui.contacts_title}
+      </a>
+      <span
+        class="hidden h-6 w-px bg-current/30 md:block"
+        aria-hidden="true"
+        data-header-hide
+      ></span>
+      <button
+        type="button"
+        data-menu-toggle
+        data-label-open={ui.menu_open}
+        data-label-close={ui.menu_close}
+        aria-controls="site-menu"
+        aria-expanded="false"
+        aria-haspopup="dialog"
+        aria-label={ui.menu_open}
+        class="group inline-flex h-11 w-11 shrink-0 items-center justify-center"
+      >
+        <span aria-hidden="true" class="flex w-8 flex-col gap-1.5">
+          <span
+            class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:translate-y-2 group-aria-expanded:rotate-45"
+          ></span>
+          <span
+            class="block h-0.5 w-full bg-current transition-opacity duration-200 group-aria-expanded:opacity-0"
+          ></span>
+          <span
+            class="block h-0.5 w-full bg-current transition-transform duration-300 group-aria-expanded:-translate-y-2 group-aria-expanded:-rotate-45"
+          ></span>
+        </span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<SiteMenu
+  main={menuOverlay.main}
+  secondary={menuOverlay.secondary}
+  contacts={site.contacts}
+  socials={site.socials}
+  siteTitle={site.title}
+  year={year}
+  title={ui.menu_title}
+  navLabel={ui.nav_label}
+  secondaryLabel={ui.menu_secondary_label}
+  contactsTitle={ui.menu_contacts_title}
+  socialsLabel={ui.socials_label}
+/>
+
+<script>
+  // Порог скролла (px), после которого шапка закрепляется и сворачивается до кнопки меню — как на референсе.
+  const SCROLL_THRESHOLD = 50;
+
+  function initHeaderScroll(): void {
+    const header = document.querySelector<HTMLElement>('[data-site-header]');
+    if (!header || header.dataset.ready === 'true') return;
+    header.dataset.ready = 'true';
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    let frame = 0;
+
+    const update = (): void => {
+      frame = 0;
+      header.dataset.scrolled = window.scrollY > SCROLL_THRESHOLD ? 'true' : 'false';
+    };
+
+    const onScroll = (): void => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true, signal });
+    window.addEventListener('pageshow', update, { signal });
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        controller.abort();
+        if (frame) window.cancelAnimationFrame(frame);
+      },
+      { signal },
+    );
+  }
+
+  document.addEventListener('astro:page-load', initHeaderScroll);
+</script>

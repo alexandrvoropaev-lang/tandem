@@ -1,0 +1,68 @@
+---
+import { getFooter, getSiteSettings, getUiLabels } from '../../lib/content';
+import SocialLinks from '../ui/SocialLinks.astro';
+
+const [footer, site, ui] = await Promise.all([getFooter(), getSiteSettings(), getUiLabels()]);
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-auto border-t border-line bg-dark text-bg">
+  <div class="container-x py-16 md:py-24">
+    <div class="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
+      <h2 class="max-w-3xl text-3xl leading-tight font-bold md:text-5xl">{ui.cta_title}</h2>
+      <a
+        href={ui.cta_href}
+        class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-sm bg-accent px-6 text-sm font-semibold tracking-wide text-white uppercase transition-colors hover:bg-accent-hover"
+      >
+        {ui.cta_button}
+      </a>
+    </div>
+
+    <div class="mt-16 grid gap-10 border-t border-line pt-10 md:grid-cols-3">
+      {footer.columns.map((column) => (
+        <nav aria-label={ui.footer_nav_label}>
+          <p class="text-sm tracking-wide text-bg/60 uppercase">{column.title}</p>
+          <ul class="mt-4 flex flex-col gap-1">
+            {column.items.map((item) => (
+              <li>
+                <a
+                  href={item.href}
+                  class="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+                >
+                  {item.title}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      ))}
+
+      <div>
+        <p class="text-sm tracking-wide text-bg/60 uppercase">{ui.contacts_title}</p>
+        <ul class="mt-4 flex flex-col gap-1">
+          {site.contacts.map((contact) => (
+            <li>
+              <a
+                href={contact.href}
+                class="inline-flex min-h-11 items-center transition-colors hover:text-accent"
+              >
+                {contact.title}: {contact.value}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div>
+        <SocialLinks items={site.socials} label={ui.socials_label} />
+      </div>
+    </div>
+
+    <div class="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-sm text-bg/60 md:flex-row md:justify-between">
+      <p>{footer.legal}</p>
+      <p>
+        &copy; {year} {site.title}
+      </p>
+    </div>
+  </div>
+</footer>

@@ -1,0 +1,48 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import PageHeader from '../../components/ui/PageHeader.astro';
+import ArticleCard from '../../components/ui/ArticleCard.astro';
+import { getArticles, getPagesContent, getSiteSettings, getUiLabels } from '../../lib/content';
+import { routes } from '../../lib/routes';
+import { breadcrumbJsonLd } from '../../lib/seo';
+
+const [articles, pages, ui, site] = await Promise.all([
+  getArticles(),
+  getPagesContent(),
+  getUiLabels(),
+  getSiteSettings(),
+]);
+
+const crumbs = [{ label: ui.breadcrumb_home, href: routes.home }, { label: pages.articles.crumb }];
+---
+
+<Layout
+  title={pages.articles.title}
+  description={pages.articles.description}
+  jsonLd={[breadcrumbJsonLd(crumbs, site.url, routes.articles)]}
+>
+  <div class="container-x pt-8">
+    <Breadcrumbs label={ui.breadcrumb_label} items={crumbs} />
+  </div>
+
+  <PageHeader
+    eyebrow={pages.articles.eyebrow}
+    title={pages.articles.title}
+    description={pages.articles.description}
+  />
+
+  <section class="container-x pb-16 md:pb-24">
+    {articles.length > 0 ? (
+      <ul class="grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+        {articles.map((article, index) => (
+          <li data-reveal>
+            <ArticleCard article={article} eager={index < 3} />
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <p class="text-muted">{pages.articles_empty}</p>
+    )}
+  </section>
+</Layout>

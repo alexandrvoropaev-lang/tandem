@@ -1,0 +1,68 @@
+---
+import type { Award } from '../../lib/types';
+import Media from '../ui/Media.astro';
+
+interface Props {
+  eyebrow: string;
+  title: string;
+  linkLabel: string;
+  linkHref: string;
+  items: Award[];
+}
+
+const { eyebrow, title, linkLabel, linkHref, items } = Astro.props;
+---
+
+<section class="bg-dark text-bg" data-section="awards">
+  <div class="container-x py-16 md:py-24">
+    <div class="flex items-end justify-between gap-6">
+      <div>
+        <p class="text-xs tracking-[0.3em] uppercase text-bg/60">{eyebrow}</p>
+        <h2 class="mt-3 max-w-4xl text-[length:var(--text-h2)] leading-[1.05] font-bold">
+          {title}
+        </h2>
+      </div>
+      <a
+        href={linkHref}
+        class="hidden shrink-0 border-b border-bg pb-1 text-sm tracking-wide uppercase transition-colors hover:border-bg/40 md:inline-block"
+      >
+        {linkLabel}
+      </a>
+    </div>
+
+    <ul class="mt-12 grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+      {items.map((award) => (
+        <li data-reveal>
+          <a
+            href={award.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="group flex h-full items-start gap-5 border border-bg/15 p-6 transition-colors hover:border-accent"
+          >
+            {award.logo && (
+              <Media
+                image={award.logo}
+                widths={[96, 192]}
+                sizes="96px"
+                class="h-16 w-24 shrink-0 object-contain"
+              />
+            )}
+            <div>
+              <h3 class="text-lg font-bold transition-colors group-hover:text-accent">
+                {award.title}
+              </h3>
+              <p class="mt-1 text-sm text-bg/60">{award.project}</p>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <a
+      href={linkHref}
+      class="mt-10 inline-block border-b border-bg pb-1 text-sm tracking-wide uppercase transition-colors hover:border-bg/40 md:hidden"
+    >
+      {linkLabel}
+    </a>
+  </div>
+</section>

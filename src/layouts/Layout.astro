@@ -1,0 +1,89 @@
+---
+import '../styles/global.css';
+import '@fontsource/source-sans-pro/300.css';
+import '@fontsource/source-sans-pro/400.css';
+import '@fontsource/source-sans-pro/600.css';
+import '@fontsource/source-sans-pro/700.css';
+import { ClientRouter } from 'astro:transitions';
+import { PUBLIC_STAGING } from 'astro:env/client';
+import { getSiteSettings, getUiLabels } from '../lib/content';
+import { absoluteUrl, organizationJsonLd } from '../lib/seo';
+import Header from '../components/widgets/Header.astro';
+import Footer from '../components/widgets/Footer.astro';
+import CookieBanner from '../components/widgets/CookieBanner.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown>[];
+}
+
+const { title, description, noindex = false, ogImage, jsonLd = [] } = Astro.props;
+const [site, ui] = await Promise.all([getSiteSettings(), getUiLabels()]);
+// На главной шапка лежит поверх тёмного первого экрана, на остальных страницах — над светлым фоном
+const isHome = Astro.url.pathname === '/';
+
+const pageTitle = title ? `${title} — ${site.title}` : site.seo.seo_title;
+const pageDescription = description ?? site.seo.seo_description;
+const canonical = absoluteUrl(site.url, Astro.url.pathname);
+const isStaging = PUBLIC_STAGING === true;
+const image = ogImage ?? '/og-image.jpg';
+const structuredData = [organizationJsonLd(site), ...jsonLd];
+---
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="generator" content={Astro.generator} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={pageDescription} />
+    <link rel="canonical" href={canonical} />
+    {(noindex || isStaging) && <meta name="robots" content="noindex, nofollow" />}
+    <meta name="theme-color" content="#f0edf2" />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:site_name" content={site.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={absoluteUrl(site.url, image)} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+    <meta name="twitter:image" content={absoluteUrl(site.url, image)} />
+
+    <ClientRouter />
+    {structuredData.map((item) => (
+      <script type="application/ld+json" set:html={JSON.stringify(item).replace(/</g, '\\u003c')} />
+    ))}
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a class="skip-link" href="#main">
+      {ui.skip_link}
+    </a>
+
+    <Header overlay={isHome} />
+
+    <main id="main" class:list={['flex-1', !isHome && 'pt-header']}>
+      <slot />
+    </main>
+
+    <Footer />
+    <CookieBanner />
+  </body>
+</html>
+
+<script>
+  import '../scripts/reveal';
+</script>

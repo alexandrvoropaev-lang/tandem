@@ -1,0 +1,32 @@
+---
+import type { Service } from '../../lib/types';
+import Media from './Media.astro';
+import { routes } from '../../lib/routes';
+
+interface Props {
+  service: Service;
+  eager?: boolean;
+}
+
+const { service, eager = false } = Astro.props;
+---
+
+<article class="group">
+  <a href={routes.service(service.slug)} class="block">
+    <div class="overflow-hidden bg-dark-blue/10">
+      {service.cover && (
+        <Media
+          image={service.cover}
+          widths={[480, 720, 960]}
+          sizes="(min-width: 969px) 30vw, 100vw"
+          loading={eager ? 'eager' : 'lazy'}
+          class="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+      )}
+    </div>
+    <h3 class="mt-5 text-2xl font-bold transition-colors group-hover:text-accent">
+      {service.title}
+    </h3>
+    <p class="mt-2 text-fg/80">{service.short_description}</p>
+  </a>
+</article>

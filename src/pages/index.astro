@@ -1,0 +1,48 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Intro from '../components/sections/Intro.astro';
+import Services from '../components/sections/Services.astro';
+import PortfolioPreview from '../components/sections/PortfolioPreview.astro';
+import Awards from '../components/sections/Awards.astro';
+import { getAwards, getHomeContent, getIntro, getProjects, getServices } from '../lib/content';
+
+const [intro, services, projects, awards, home] = await Promise.all([
+  getIntro(),
+  getServices(),
+  getProjects({ limit: 6 }),
+  getAwards(),
+  getHomeContent(),
+]);
+---
+
+<Layout>
+  {intro && <Intro intro={intro} />}
+
+  {services.length > 0 && (
+    <Services
+      eyebrow={home.services_eyebrow}
+      title={home.services_title}
+      linkLabel={home.services_link}
+      items={services}
+    />
+  )}
+
+  {projects.length > 0 && (
+    <PortfolioPreview
+      eyebrow={home.portfolio_eyebrow}
+      title={home.portfolio_title}
+      linkLabel={home.portfolio_link}
+      items={projects}
+    />
+  )}
+
+  {awards.length > 0 && (
+    <Awards
+      eyebrow={home.awards_eyebrow}
+      title={home.awards_title}
+      linkLabel={home.awards_link}
+      linkHref={home.awards_link_href}
+      items={awards}
+    />
+  )}
+</Layout>

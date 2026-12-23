@@ -1,0 +1,52 @@
+---
+import sanitizeHtml from 'sanitize-html';
+
+type RichTextTag = 'div' | 'span' | 'p' | 'h2' | 'h3' | 'h4';
+
+interface Props {
+  html: string;
+  class?: string;
+  as?: RichTextTag;
+}
+
+const { html, class: className, as: Tag = 'div' } = Astro.props;
+
+const clean = sanitizeHtml(html ?? '', {
+  allowedTags: [
+    'p',
+    'br',
+    'strong',
+    'em',
+    'b',
+    'i',
+    'u',
+    'a',
+    'ul',
+    'ol',
+    'li',
+    'h2',
+    'h3',
+    'h4',
+    'blockquote',
+    'figure',
+    'figcaption',
+    'img',
+    'table',
+    'thead',
+    'tbody',
+    'tr',
+    'th',
+    'td',
+    'hr',
+    'code',
+    'pre',
+  ],
+  allowedAttributes: {
+    a: ['href', 'title', 'target', 'rel'],
+    img: ['src', 'alt', 'width', 'height', 'loading'],
+  },
+  allowedSchemes: ['http', 'https', 'mailto', 'tel'],
+});
+---
+
+<Tag class={className} set:html={clean} />

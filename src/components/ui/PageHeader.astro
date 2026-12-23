@@ -1,0 +1,15 @@
+---
+interface Props {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+}
+
+const { eyebrow, title, description } = Astro.props;
+---
+
+<section class="container-x pt-10 pb-8 md:pt-16 md:pb-12">
+  {eyebrow && <p class="text-xs tracking-[0.3em] uppercase text-muted">{eyebrow}</p>}
+  <h1 class="mt-3 max-w-5xl text-[length:var(--text-h2)] leading-[1.05] font-bold">{title}</h1>
+  {description && <p class="mt-6 max-w-2xl text-lg text-muted md:text-xl">{description}</p>}
+</section>

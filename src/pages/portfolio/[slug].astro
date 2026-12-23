@@ -1,0 +1,160 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
+import Media from '../../components/ui/Media.astro';
+import RichText from '../../components/ui/RichText.astro';
+import ProjectCard from '../../components/ui/ProjectCard.astro';
+import CategoryFilter from '../../components/ui/CategoryFilter.astro';
+import {
+  getPagesContent,
+  getPortfolioCategories,
+  getProjects,
+  getSiteSettings,
+  getUiLabels,
+} from '../../lib/content';
+import { routes } from '../../lib/routes';
+import { breadcrumbJsonLd } from '../../lib/seo';
+import type { PortfolioCategory, Project } from '../../lib/types';
+
+export async function getStaticPaths() {
+  const [categories, projects] = await Promise.all([getPortfolioCategories(), getProjects()]);
+
+  return [
+    ...categories.map((category) => ({
+      params: { slug: category.slug },
+      props: { kind: 'category' as const, category, project: null },
+    })),
+    ...projects
+      .filter((project) => !categories.some((category) => category.slug === project.slug))
+      .map((project) => ({
+        params: { slug: project.slug },
+        props: { kind: 'project' as const, category: null, project },
+      })),
+  ];
+}
+
+type Props =
+  | { kind: 'category'; category: PortfolioCategory; project: null }
+  | { kind: 'project'; category: null; project: Project };
+
+const { kind, category, project } = Astro.props;
+const [pages, ui, categories, site] = await Promise.all([
+  getPagesContent(),
+  getUiLabels(),
+  getPortfolioCategories(),
+  getSiteSettings(),
+]);
+
+const categoryProjects = category ? await getProjects({ category_slug: category.slug }) : [];
+const projectCategories = project
+  ? categories.filter((item) => project.category_slugs.includes(item.slug))
+  : [];
+
+const path = kind === 'category' ? routes.category(category!.slug) : routes.project(project!.slug);
+const crumbs = [
+  { label: ui.breadcrumb_home, href: routes.home },
+  { label: pages.portfolio.crumb, href: routes.portfolio },
+  { label: kind === 'category' ? category!.title : project!.title },
+];
+
+const pageTitle = kind === 'category' ? category!.title : project!.seo_title || project!.title;
+const pageDescription =
+  kind === 'category' ? category!.description : project!.seo_description || project!.description;
+---
+
+<Layout
+  title={pageTitle}
+  description={pageDescription}
+  jsonLd={[breadcrumbJsonLd(crumbs, site.url, path)]}
+>
+  <div class="container-x pt-8">
+    <Breadcrumbs label={ui.breadcrumb_label} items={crumbs} />
+  </div>
+
+  {kind === 'category' && category ? (
+    <>
+      <header class="container-x pt-10 pb-8 md:pt-16 md:pb-12">
+        <h1 class="max-w-5xl text-[length:var(--text-h2)] leading-[1.05] font-bold">
+          {category.title}
+        </h1>
+        <p class="mt-6 max-w-2xl text-lg text-muted md:text-xl">{category.description}</p>
+      </header>
+
+      <section class="container-x pb-16 md:pb-24">
+        <CategoryFilter
+          categories={categories}
+          current={category.slug}
+          label={pages.portfolio_filter_label}
+          allLabel={pages.portfolio_all_label}
+        />
+
+        {categoryProjects.length > 0 ? (
+          <ul class="mt-12 grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+            {categoryProjects.map((item, index) => (
+              <li data-reveal>
+                <ProjectCard project={item} eager={index < 3} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="mt-12 text-muted">{pages.portfolio_empty}</p>
+        )}
+      </section>
+    </>
+  ) : (
+    project && (
+      <article>
+        <header class="container-x pt-10 pb-8 md:pt-16 md:pb-12">
+          <h1 class="max-w-5xl text-[length:var(--text-h2)] leading-[1.05] font-bold">
+            {project.title}
+          </h1>
+          <p class="mt-6 max-w-2xl text-lg text-muted md:text-xl">{project.description}</p>
+        </header>
+
+        {project.cover && (
+          <div class="container-x">
+            <Media
+              image={project.cover}
+              widths={[720, 1200, 1600]}
+              sizes="(min-width: 1600px) 1500px, 94vw"
+              loading="eager"
+              fetchpriority="high"
+              class="aspect-[16/9] w-full object-cover"
+            />
+          </div>
+        )}
+
+        <div class="container-x py-12 md:py-16">
+          <RichText html={project.content_html} class="rich-text max-w-3xl" />
+        </div>
+
+        {projectCategories.length > 0 && (
+          <section class="container-x pb-16 md:pb-24">
+            <p class="text-sm tracking-wide text-muted uppercase">
+              {pages.project_categories_label}
+            </p>
+            <ul class="mt-4 flex flex-wrap gap-2">
+              {projectCategories.map((item) => (
+                <li>
+                  <a
+                    href={routes.category(item.slug)}
+                    class="inline-flex min-h-11 items-center rounded-sm border border-line px-4 text-sm tracking-wide uppercase transition-colors hover:border-fg"
+                  >
+                    {item.title}
+                  </a>
+                </li>
+              ))}
+            </ul>
+
+            <a
+              href={routes.portfolio}
+              class="mt-10 inline-block border-b border-fg pb-1 text-sm tracking-wide uppercase transition-colors hover:border-fg/40"
+            >
+              {pages.back_to_portfolio}
+            </a>
+          </section>
+        )}
+      </article>
+    )
+  )}
+</Layout>

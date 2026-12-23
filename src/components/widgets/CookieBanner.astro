@@ -1,0 +1,82 @@
+---
+import { getUiLabels } from '../../lib/content';
+
+const ui = await getUiLabels();
+---
+
+<div
+  data-cookie-banner
+  role="region"
+  aria-labelledby="cookie-banner-title"
+  class="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-dark text-bg"
+>
+  <div class="container-x flex flex-col gap-4 py-4 md:flex-row md:items-center md:justify-between">
+    <div class="max-w-3xl text-sm">
+      <p id="cookie-banner-title" class="font-semibold">
+        {ui.cookie_title}
+      </p>
+      <p class="mt-1 text-bg/70">
+        {ui.cookie_text}
+        <a href={ui.cookie_more_href} class="underline hover:text-accent">
+          {ui.cookie_more}
+        </a>
+      </p>
+    </div>
+
+    <div class="flex shrink-0 flex-wrap gap-3">
+      <button
+        type="button"
+        data-cookie-decline
+        class="inline-flex min-h-11 items-center justify-center rounded-sm border border-line px-5 text-sm transition-colors hover:border-accent"
+      >
+        {ui.cookie_decline}
+      </button>
+      <button
+        type="button"
+        data-cookie-accept
+        class="inline-flex min-h-11 items-center justify-center rounded-sm bg-accent px-5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover"
+      >
+        {ui.cookie_accept}
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'cookie-consent';
+
+  function initCookieBanner(): void {
+    const banner = document.querySelector<HTMLElement>('[data-cookie-banner]');
+    if (!banner || banner.dataset.ready === 'true') return;
+    banner.dataset.ready = 'true';
+
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(STORAGE_KEY);
+    } catch {
+      stored = null;
+    }
+    if (stored) return;
+
+    banner.dataset.state = 'visible';
+
+    const decide = (value: 'accepted' | 'declined') => {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, value);
+      } catch {
+        // хранилище недоступно — согласие действует до перезагрузки
+      }
+      banner.dataset.state = 'hidden';
+      window.dispatchEvent(new CustomEvent('cookie-consent', { detail: { value } }));
+    };
+
+    banner
+      .querySelector('[data-cookie-accept]')
+      ?.addEventListener('click', () => decide('accepted'));
+    banner
+      .querySelector('[data-cookie-decline]')
+      ?.addEventListener('click', () => decide('declined'));
+  }
+
+  document.addEventListener('astro:page-load', initCookieBanner);
+</script>

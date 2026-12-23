@@ -1,0 +1,48 @@
+---
+import { Image } from 'astro:assets';
+import type { ImageRef } from '../../lib/types';
+import { directusAssetUrl } from '../../lib/media';
+
+interface Props {
+  image: ImageRef;
+  widths?: number[];
+  sizes?: string;
+  loading?: 'lazy' | 'eager';
+  fetchpriority?: 'high' | 'low' | 'auto';
+  class?: string;
+}
+
+const {
+  image,
+  widths = [480, 960, 1440],
+  sizes = '100vw',
+  loading = 'lazy',
+  fetchpriority,
+  class: className,
+} = Astro.props;
+
+const directusSrc =
+  image.source === 'directus'
+    ? directusAssetUrl(image.id, { width: widths[widths.length - 1] })
+    : null;
+---
+
+{image.source === 'local' ? (
+  <Image
+    src={image.src}
+    alt={image.alt}
+    widths={widths}
+    sizes={sizes}
+    loading={loading}
+    fetchpriority={fetchpriority}
+    class={className}
+  />
+) : (
+  <img
+    src={directusSrc ?? ''}
+    alt={image.alt}
+    loading={loading}
+    fetchpriority={fetchpriority}
+    class={className}
+  />
+)}

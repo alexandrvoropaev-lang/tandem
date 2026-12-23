@@ -1,0 +1,225 @@
+---
+import type { Intro } from '../../lib/types';
+import Media from '../ui/Media.astro';
+import RichText from '../ui/RichText.astro';
+import { posterSrc } from '../../lib/media';
+import textureRailTop from '../../assets/images/texture-light-5x5.webp';
+import textureRailBottom from '../../assets/images/texture-dark-6x4.webp';
+import textureMediaTop from '../../assets/images/texture-light-10x10.png';
+import textureMediaBottom from '../../assets/images/texture-light-2x2.png';
+
+interface Props {
+  intro: Intro;
+}
+
+const { intro } = Astro.props;
+const poster = posterSrc(intro.video_poster);
+---
+
+<section class="intro" data-section="intro">
+  <div class="intro-backdrop" aria-hidden="true">
+    <video
+      class="intro-backdrop-video"
+      data-intro-video
+      muted
+      playsinline
+      loop
+      preload="none"
+      poster={poster}
+    >
+      <source src={intro.video_webm} type="video/webm" />
+      <source src={intro.video_mp4} type="video/mp4" />
+    </video>
+  </div>
+
+  <div class="intro-rails" data-reveal aria-hidden="true">
+    <span class="intro-rail"></span>
+    <span class="intro-rail"></span>
+    <span class="intro-rail"></span>
+    <span class="intro-rail"></span>
+    <img
+      class="intro-rail-texture intro-rail-texture--top"
+      src={textureRailTop.src}
+      alt=""
+      width="125"
+      height="126"
+      loading="lazy"
+    />
+    <img
+      class="intro-rail-texture intro-rail-texture--bottom"
+      src={textureRailBottom.src}
+      alt=""
+      width="154"
+      height="99"
+      loading="lazy"
+    />
+    <span class="intro-rail-bar"></span>
+    <span class="intro-rail-title">{intro.eyebrow}</span>
+  </div>
+
+  <div class="intro-heading">
+    <h1 class="intro-title" data-reveal>
+      <span class="intro-title-lead">{intro.title_lead}</span>
+      {intro.title_lines.map((line) => (
+        <span class="intro-title-line">
+          <RichText html={line} as="span" />
+        </span>
+      ))}
+    </h1>
+  </div>
+
+  <div class="intro-media">
+    {intro.image && (
+      <div class="intro-media-frame">
+        <Media
+          image={intro.image}
+          widths={[640, 960, 1440, 1920]}
+          sizes="(max-width: 969px) 90vw, 67vw"
+          fetchpriority="high"
+          class="intro-media-img"
+        />
+      </div>
+    )}
+    <img
+      class="intro-media-texture intro-media-texture--top"
+      src={textureMediaTop.src}
+      alt=""
+      width="258"
+      height="232"
+      loading="lazy"
+    />
+    <img
+      class="intro-media-texture intro-media-texture--bottom"
+      src={textureMediaBottom.src}
+      alt=""
+      width="46"
+      height="46"
+      loading="lazy"
+    />
+  </div>
+
+  <div class="intro-content">
+    <div class="intro-reveal intro-reveal--heading" data-reveal>
+      <RichText html={intro.heading_html} as="h2" class="intro-heading-text" />
+    </div>
+    <div class="intro-reveal intro-reveal--body" data-reveal>
+      <div class="intro-text" id="intro-body" data-intro-text>
+        <RichText html={intro.body_html} as="div" class="intro-body" />
+        <span class="intro-text-fade" aria-hidden="true"></span>
+      </div>
+      {intro.cta_label && (
+        <div class="intro-cta-wrap">
+          <button
+            type="button"
+            class="intro-cta"
+            data-intro-toggle
+            aria-expanded="false"
+            aria-controls="intro-body"
+            data-label-more={intro.cta_label}
+            data-label-less={intro.cta_label_less}
+          >
+            {intro.cta_label}
+          </button>
+        </div>
+      )}
+    </div>
+  </div>
+</section>
+
+<script>
+  /**
+   * Фоновое видео секции Intro. Автоплей только если пользователь не просил
+   * меньше движения; при reduced-motion остаётся постер.
+   */
+  function initIntroVideo(): void {
+    const videos = document.querySelectorAll<HTMLVideoElement>('[data-intro-video]');
+    if (videos.length === 0) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      videos.forEach((video) => video.pause());
+      return;
+    }
+
+    videos.forEach((video) => {
+      video.muted = true;
+      void video.play().catch(() => {
+        /* автовоспроизведение может быть заблокировано — остаётся постер */
+      });
+    });
+  }
+
+  /**
+   * Вводный текст: последний абзац изначально обрезан до трёх строк (max-height),
+   * третья строка растворяется слоем .intro-text-fade. Кнопка плавно раскрывает
+   * и сворачивает текст (transition на max-height в CSS) и меняет подпись
+   * cta_label ↔ cta_label_less.
+   */
+  function initIntroToggle(): void {
+    const toggles = document.querySelectorAll<HTMLButtonElement>('[data-intro-toggle]');
+
+    toggles.forEach((button) => {
+      if (button.dataset.ready === 'true') return;
+      button.dataset.ready = 'true';
+
+      const text = button
+        .closest('.intro-content')
+        ?.querySelector<HTMLElement>('[data-intro-text]');
+      const paragraph = text?.querySelector<HTMLElement>('.intro-body > p:last-child');
+      if (!text || !paragraph) return;
+
+      const labelMore = button.dataset.labelMore ?? '';
+      const labelLess = button.dataset.labelLess ?? '';
+
+      const collapsedHeight = (): number => {
+        const lineHeight = parseFloat(getComputedStyle(paragraph).lineHeight);
+        return Math.round(lineHeight * 3);
+      };
+
+      const fullHeight = (): number => paragraph.scrollHeight;
+
+      text.classList.add('is-collapsible');
+      paragraph.style.maxHeight = `${collapsedHeight()}px`;
+
+      if (fullHeight() - collapsedHeight() <= 1) {
+        text.classList.remove('is-collapsible');
+        paragraph.style.maxHeight = '';
+        button.hidden = true;
+        return;
+      }
+
+      let expanded = false;
+
+      paragraph.addEventListener('transitionend', (event) => {
+        if (event.propertyName !== 'max-height') return;
+        // раскрыт — снимаем ограничение, чтобы текст свободно перетекал при ресайзе
+        if (expanded) paragraph.style.maxHeight = '';
+      });
+
+      button.addEventListener('click', () => {
+        expanded = !expanded;
+        button.setAttribute('aria-expanded', String(expanded));
+        text.classList.toggle('is-expanded', expanded);
+        button.textContent = expanded ? labelLess : labelMore;
+
+        if (expanded) {
+          paragraph.style.maxHeight = `${fullHeight()}px`;
+        } else {
+          paragraph.style.maxHeight = `${fullHeight()}px`;
+          paragraph.getBoundingClientRect(); // фиксируем стартовую высоту перед сворачиванием
+          paragraph.style.maxHeight = `${collapsedHeight()}px`;
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!expanded) paragraph.style.maxHeight = `${collapsedHeight()}px`;
+      });
+    });
+  }
+
+  function initIntro(): void {
+    initIntroVideo();
+    initIntroToggle();
+  }
+
+  document.addEventListener('astro:page-load', initIntro);
+</script>

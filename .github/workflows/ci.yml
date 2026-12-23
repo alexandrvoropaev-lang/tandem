@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: No archives in repository
+        run: |
+          if git ls-files | grep -Ei '\.(zip|rar|7z|tar|tgz|gz)$'; then
+            echo "Архивы в репозитории запрещены: удалите их из git (см. .gitignore)"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npm run check
+      - run: npm run lint
+      - run: npm run build
